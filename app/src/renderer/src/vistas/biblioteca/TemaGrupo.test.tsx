@@ -167,8 +167,8 @@ describe('Tema del encabezado de grupo (B5)', () => {
     expect(
       await within(d).findByText('Cambiará el aspecto de sus 2 canciones.')
     ).toBeInTheDocument()
-    expect(document.querySelector('[data-tarjeta="q1"] [data-linea-tema]')?.textContent).toBe(
-      'Tema personalizado'
+    expect(document.querySelector('[data-tarjeta="q1"]')).toHaveAccessibleName(
+      /Tema: Tema personalizado\.$/
     )
 
     apariencia = aparienciaResumenPrueba({
@@ -192,8 +192,8 @@ describe('Tema del encabezado de grupo (B5)', () => {
     act(() => t.emitirCambio())
     await waitFor(() => expect(listar.mock.calls.length).toBe(antes + 1))
     await waitFor(() =>
-      expect(document.querySelector('[data-tarjeta="q1"] [data-linea-tema]')?.textContent).toBe(
-        'Neón · del artista'
+      expect(document.querySelector('[data-tarjeta="q1"]')).toHaveAccessibleName(
+        /Tema: Neón · del artista\.$/
       )
     )
     expect(

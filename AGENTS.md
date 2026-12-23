@@ -5,8 +5,8 @@ Software libre (GPL-3.0-or-later) y gratuito para crear karaokes en el escritori
 Idioma del proyecto: **español** (código de dominio, textos de interfaz, documentación y mensajes de commit).
 
 ## Versión en curso
-- 0.2.3.1 (nombre de trabajo; en la app, `0.2.3-alpha.3`): `docs/versiones/0.2.3.1/backlog.md`. Lo que falta probar a mano, cambios y arreglos, y preguntas para el usuario. Empieza por aquí.
-- Rama de trabajo: `version-0.2.3.1` (sale de `develop`), con `docs/` en la rama `version-0.2.3.1` de shinobidocs. Un PR por versión hacia `develop`. A `main` solo va un PR de `develop`, cuando el usuario decide publicar y ya ha probado los instaladores del ensayo (`docs/workflow.md`).
+- 0.2.3.2 (nombre de trabajo; en la app, `0.2.3-alpha.4`): `docs/versiones/0.2.3.2/backlog.md`. Empieza por aquí. Los arreglos y preguntas pendientes siguen en `docs/versiones/0.2.3.1/backlog.md`.
+- Rama de trabajo: `version-0.2.3.2` (sale de `version-0.2.3.1`, aún sin fusionar en `develop`), con `docs/` en la rama `version-0.2.3.2` de shinobidocs. Un PR por versión hacia `develop`. A `main` solo va un PR de `develop`, cuando el usuario decide publicar y ya ha probado los instaladores del ensayo (`docs/workflow.md`).
 - La sincronía automática con la voz (feature 10 de 0.2.2) sigue condicionada a su prueba técnica. Siguiente versión: sin definir.
 
 ## Dónde está cada cosa

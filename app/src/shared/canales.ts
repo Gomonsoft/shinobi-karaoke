@@ -18,6 +18,8 @@ export const CANALES = {
     mostrarEnCarpeta: 'biblioteca:mostrarEnCarpeta',
     /** 0.2.2 (ADR 0025 §6): artistas y álbumes existentes con su clave, del índice en memoria. */
     valoresDatos: 'biblioteca:valoresDatos',
+    /** Propuesta 045: canciones cuya letra contiene un texto. */
+    buscarEnLetra: 'biblioteca:buscarEnLetra',
     /** 0.2.2 (ADR 0026 §4): acciones por lotes con el patrón previsualizar / ejecutar. */
     editarDatosVariasPrevisualizar: 'biblioteca:editarDatosVariasPrevisualizar',
     editarDatosVariasEjecutar: 'biblioteca:editarDatosVariasEjecutar',
@@ -432,6 +434,7 @@ export const ROLES_POR_CANAL: Record<NombreCanalInvocable, readonly RolVentana[]
   [CANALES.cola.quitar]: PRINCIPAL,
   [CANALES.cola.vaciar]: PRINCIPAL,
   [CANALES.biblioteca.valoresDatos]: PRINCIPAL,
+  [CANALES.biblioteca.buscarEnLetra]: PRINCIPAL,
   [CANALES.biblioteca.editarDatosVariasPrevisualizar]: PRINCIPAL,
   [CANALES.biblioteca.editarDatosVariasEjecutar]: PRINCIPAL,
   [CANALES.biblioteca.eliminarVariasPrevisualizar]: PRINCIPAL,

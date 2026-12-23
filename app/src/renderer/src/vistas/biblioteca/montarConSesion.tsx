@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ApiShinobi, ResumenCancionIpc } from '@shared/ipc'
 import type { EstadoSesionIpc, ListaPantallasIpc } from '@shared/sesion'
 import { ContenedorToasts } from '../../componentes/Toasts'
@@ -9,6 +9,12 @@ import { instalarApiSesion } from '../../sesion/pruebas'
 import { ProveedorSesion } from '../../sesion/ProveedorSesion'
 import { Biblioteca, reiniciarFiltroDeSesion } from './Biblioteca'
 import { fixtures } from './fixturesApi'
+
+/** Solo pruebas: abre un menú con texto y elige una opción (`menuitemradio`). */
+export function elegirEnMenu(boton: RegExp, opcion: string | RegExp): void {
+  fireEvent.click(screen.getByRole('button', { name: boton }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name: opcion }))
+}
 
 /**
  * Solo pruebas: monta la Biblioteca con el estado de sesión doble de 0183 (`ProveedorSesion` y

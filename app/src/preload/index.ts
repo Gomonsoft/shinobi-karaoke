@@ -40,6 +40,7 @@ const api: ApiShinobi = {
     eliminar: (id) => invocar(CANALES.biblioteca.eliminar, id),
     mostrarEnCarpeta: (id) => invocar(CANALES.biblioteca.mostrarEnCarpeta, id),
     valoresDatos: () => invocar(CANALES.biblioteca.valoresDatos),
+    buscarEnLetra: (texto) => invocar(CANALES.biblioteca.buscarEnLetra, texto),
     editarDatosVarias: {
       previsualizar: (peticion) =>
         invocar(CANALES.biblioteca.editarDatosVariasPrevisualizar, peticion),

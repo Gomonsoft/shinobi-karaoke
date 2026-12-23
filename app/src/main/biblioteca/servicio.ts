@@ -19,7 +19,9 @@ import {
   type SeleccionApariencia,
   type ValoresDatosIpc
 } from '../../shared'
+import type { CoincidenciaLetraIpc } from '../../shared/ipc'
 import { ajustarAudios, buscarAudio } from './audio'
+import { buscarEnLetras } from './buscarLetra'
 import { escribirJsonAtomico, flush, leerJson } from '../persistencia'
 import { registroNulo, type RegistroApp } from '../registro'
 import type { CancionIndice, PuertoCanciones, ResolucionCancion, ServicioTemas } from '../temas'
@@ -202,6 +204,14 @@ export class ServicioBiblioteca {
       estilo: r.estilo,
       apariencia: aparienciaDeResolucion(e.cancion, r)
     }
+  }
+
+  /** Búsqueda en la letra (propuesta 045), sobre las canciones ya en memoria. */
+  buscarEnLetra(texto: string): CoincidenciaLetraIpc[] {
+    const conCancion = [...this.indice].flatMap(([id, e]): [string, Cancion][] =>
+      e.cancion ? [[id, e.cancion]] : []
+    )
+    return buscarEnLetras(conCancion, texto)
   }
 
   /** Resúmenes ordenados por `modificada` descendente. */

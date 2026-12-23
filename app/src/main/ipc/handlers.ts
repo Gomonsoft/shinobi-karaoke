@@ -27,6 +27,7 @@ import {
   type RequisitosRuntimeIpc,
   type MetadatosEditables,
   type OrigenMetadatos,
+  type CoincidenciaLetraIpc,
   type ValoresDatosIpc,
   type BusquedaLetra,
   type ResultadoBusquedaLetra,
@@ -80,6 +81,7 @@ export interface BibliotecaIpc {
   obtener(id: string): Cancion | null
   /** Artistas y álbumes existentes con su número de canciones (índice en memoria). */
   valoresDatos(): ValoresDatosIpc
+  buscarEnLetra(texto: string): CoincidenciaLetraIpc[]
   actualizar(
     id: string,
     cambio: {
@@ -823,6 +825,9 @@ export function crearManejadores(deps: DependenciasIpc): Record<CanalInvocable, 
     ),
     [CANALES.biblioteca.valoresDatos]: envolver(CANALES.biblioteca.valoresDatos, () =>
       biblioteca.valoresDatos()
+    ),
+    [CANALES.biblioteca.buscarEnLetra]: envolver(CANALES.biblioteca.buscarEnLetra, (texto) =>
+      biblioteca.buscarEnLetra(texto)
     ),
     [CANALES.biblioteca.actualizarMetadatos]: envolver(
       CANALES.biblioteca.actualizarMetadatos,

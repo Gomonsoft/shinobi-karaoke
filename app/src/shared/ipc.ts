@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_BUSQUEDA_LETRA } from './busqueda'
 import { CANALES } from './canales'
 import type { AbrirCancionIpc, AvisoTrabajoIpc } from './avisos'
 import {
@@ -1345,6 +1346,14 @@ export const valoresDatosSchema = z.object({
     })
   )
 })
+/** Primer verso que coincide y el tramo coincidente (índices de `verso`): nunca la letra completa. */
+export const coincidenciaLetraSchema = z.object({
+  id: z.string(),
+  verso: z.string(),
+  desde: z.number().int(),
+  hasta: z.number().int()
+})
+export type CoincidenciaLetraIpc = z.infer<typeof coincidenciaLetraSchema>
 export type ValoresDatosIpc = z.infer<typeof valoresDatosSchema>
 const datosVariasForma = {
   ids: idsCancionSchema,
@@ -1990,6 +1999,10 @@ export const CONTRATO = {
   [CANALES.fuente.lote]: { args: z.tuple([loteSchema]), res: resultadoLoteSchema },
   [CANALES.fuente.espacioLibre]: { args: z.tuple([]), res: espacioLibreSchema },
   [CANALES.biblioteca.valoresDatos]: { args: vacio, res: valoresDatosSchema },
+  [CANALES.biblioteca.buscarEnLetra]: {
+    args: z.tuple([z.string().max(MAX_BUSQUEDA_LETRA)]),
+    res: z.array(coincidenciaLetraSchema)
+  },
   [CANALES.biblioteca.editarDatosVariasPrevisualizar]: {
     args: z.tuple([previsualizarDatosVariasSchema]),
     res: previsualizacionVariasSchema
@@ -2103,6 +2116,8 @@ export interface ApiShinobi {
     mostrarEnCarpeta(id: string): Promise<void>
     /** Artistas y álbumes existentes con su clave, del índice en memoria (ADR 0025 §6). */
     valoresDatos(): Promise<ValoresDatosIpc>
+    /** Canciones con `texto` seguido en un verso; vacío con menos de 3 letras. */
+    buscarEnLetra(texto: string): Promise<CoincidenciaLetraIpc[]>
     editarDatosVarias: {
       previsualizar(
         peticion: z.infer<typeof previsualizarDatosVariasSchema>

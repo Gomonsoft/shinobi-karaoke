@@ -210,7 +210,10 @@ test.describe('capturas de revisión de la fase 3', () => {
         `cap-bib-${f.dpr}`,
         async (v, datos, app) => {
           const capturar = await preparar(app, v, 'biblioteca', f)
-          const agrupar = (por: string) => v.getByRole('radio', { name: por, exact: true }).click()
+          const agrupar = async (por: string) => {
+            await v.getByRole('button', { name: /^Agrupar por/ }).click()
+            await v.getByRole('menuitemradio', { name: por, exact: true }).click()
+          }
 
           await agrupar('Artista')
           await v.getByRole('heading', { name: 'Plegar Queen', level: 2 }).scrollIntoViewIfNeeded()
@@ -225,7 +228,7 @@ test.describe('capturas de revisión de la fase 3', () => {
             .getByRole('heading', { name: 'Plegar Sin artista', level: 2 })
             .scrollIntoViewIfNeeded()
           await capturar('sin-metadatos')
-          await v.getByRole('radio', { name: 'Sin agrupar', exact: true }).click()
+          await agrupar('Sin agrupar')
           await v.evaluate(() => document.querySelector('main')!.scrollTo(0, 0))
 
           const buscar = v.getByRole('searchbox', { name: /^Buscar título/ })

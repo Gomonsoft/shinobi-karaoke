@@ -7,7 +7,6 @@ import {
   ListChecks,
   ListPlus,
   Package,
-  Palette,
   Pencil,
   Play,
   TriangleAlert,
@@ -369,6 +368,7 @@ export function TarjetaCancion({
     items.push({
       id: 'aplicarTema',
       etiqueta: 'Aplicar tema…',
+      ...(tema ? { ariaEtiqueta: 'Aplicar tema…', descripcion: tema.texto } : null),
       alSeleccionar: () => acciones.aplicarTema?.(id)
     })
   }
@@ -493,29 +493,10 @@ export function TarjetaCancion({
         )}
       </div>
       <div className={estilos.cuerpo}>
-        <h2 className={`t-subtitulo ${estilos.titulo}`} title={titulo}>
-          {titulo}
-        </h2>
-        {(resumen.artista !== '' || duracion) && (
-          <p className={`t-pequeno ${estilos.artista}`}>
-            {resumen.artista !== '' && duracion
-              ? `${resumen.artista} · ${duracion}`
-              : resumen.artista || duracion}
-          </p>
-        )}
-        {tema && (
-          <p className={`t-pequeno ${estilos.tema}`} title={tema.texto} data-linea-tema>
-            <Icono icono={tema.aviso ? TriangleAlert : Palette} tamano={14} />
-            <span>{tema.texto}</span>
-          </p>
-        )}
-        {lineaCola && (
-          <p className={`t-pequeno ${estilos.lineaCola}`} data-linea-cola>
-            {lineaCola}
-          </p>
-        )}
-        <div className={estilos.filaEstado}>
-          <InsigniaEstado estado={d.insignia} ayuda={d.ayudaEstado} />
+        <div className={estilos.filaTitulo}>
+          <h2 className={`t-subtitulo ${estilos.titulo}`} title={titulo}>
+            {titulo}
+          </h2>
           {!seleccion && (
             <MenuContextual
               etiqueta={`Más acciones de «${titulo}»`}
@@ -524,6 +505,26 @@ export function TarjetaCancion({
             />
           )}
         </div>
+        <div className={estilos.filaEstado}>
+          <p className={`t-pequeno ${estilos.artista}`}>
+            {resumen.artista !== '' && duracion
+              ? `${resumen.artista} · ${duracion}`
+              : resumen.artista || duracion}
+          </p>
+          {/* «Lista» no se escribe: lo dice su botón «Reproducir» (y el nombre accesible). */}
+          {d.insignia !== 'lista' && <InsigniaEstado estado={d.insignia} ayuda={d.ayudaEstado} />}
+        </div>
+        {tema?.aviso && (
+          <p className={`t-pequeno ${estilos.tema}`} title={tema.texto} data-linea-tema>
+            <Icono icono={TriangleAlert} tamano={14} />
+            <span>{tema.texto}</span>
+          </p>
+        )}
+        {lineaCola && (
+          <p className={`t-pequeno ${estilos.lineaCola}`} data-linea-cola>
+            {lineaCola}
+          </p>
+        )}
         {lineaPaso && <LineaPaso linea={lineaPaso} />}
         {paraRevisar && resumen.revision && (
           <p className={`t-pequeno ${estilos.lineaRevision}`} data-linea-revision>
@@ -567,10 +568,10 @@ export function TarjetaCancion({
                 onClick={alProbar}
                 aria-label={`${BIB_PREP.accion.probar} «${titulo}» a pantalla completa`}
                 aria-disabled={haySesion ? true : undefined}
-                title={haySesion ? BIB_PREP.probarSesion : undefined}
+                title={haySesion ? BIB_PREP.probarSesion : BIB_PREP.accion.probar}
+                className={estilos.accionIcono}
               >
                 <Icono icono={Play} tamano={16} />
-                {BIB_PREP.accion.probar}
               </Boton>
             )}
             {lista && (
@@ -579,11 +580,12 @@ export function TarjetaCancion({
                 tabIndex={-1}
                 onClick={alEditar}
                 aria-keyshortcuts="E"
+                title="Editar"
+                className={estilos.accionIcono}
                 aria-label={`Editar «${titulo}»${bloqueo.bloqueada ? EDI_BLOQUEO.aria : ''}`}
                 aria-disabled={bloqueo.bloqueada ? true : undefined}
               >
                 <Icono icono={Pencil} tamano={16} />
-                Editar
                 {bloqueo.candado}
               </Boton>
             )}

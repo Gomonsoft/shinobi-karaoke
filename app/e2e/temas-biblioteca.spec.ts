@@ -26,8 +26,10 @@ import { leerCancion } from './fixtures/separacion'
 
 const tarjeta = (v: Page, titulo: string): Locator =>
   v.getByRole('article', { name: new RegExp(`^${titulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')},`) })
-const agrupar = (v: Page, por: 'Sin agrupar' | 'Artista' | 'Álbum') =>
-  v.getByRole('radio', { name: por, exact: true }).click()
+const agrupar = async (v: Page, por: 'Sin agrupar' | 'Artista' | 'Álbum'): Promise<void> => {
+  await v.getByRole('button', { name: /^Agrupar por/ }).click()
+  await v.getByRole('menuitemradio', { name: por, exact: true }).click()
+}
 const buscar = (v: Page) => v.getByRole('searchbox', { name: /^Buscar título/ })
 /**
  * Abre el menú ⋯ de una tarjeta. Un menú abierto se cierra si la lista se desplaza o se reordena
@@ -105,7 +107,7 @@ test.describe('Biblioteca: agrupación, identidad y búsqueda', () => {
 
       const { app: app2, v: v2 } = await reabrir(datos)
       try {
-        await expect(v2.getByRole('radio', { name: 'Artista', exact: true })).toBeChecked()
+        await expect(v2.getByRole('button', { name: 'Agrupar por: Artista' })).toBeVisible()
         await expect(v2.getByRole('heading', { name: 'Plegar Queen', level: 2 })).toBeVisible()
       } finally {
         await app2.close().catch(() => undefined)
@@ -125,7 +127,7 @@ test.describe('Biblioteca: agrupación, identidad y búsqueda', () => {
     })
   })
 
-  test('línea de tema larga a 1280×720 al 125 %: «…» y texto completo en title (B16)', async () => {
+  test('tema de nombre largo a 1280×720 al 125 %: entero en el menú y en el nombre accesible (B16)', async () => {
     await conTemas(
       'bib-linea-larga',
       async (v, _datos, app) => {
@@ -135,19 +137,17 @@ test.describe('Biblioteca: agrupación, identidad y búsqueda', () => {
         await v.waitForTimeout(500)
         const t = tarjeta(v, 'Bohemian Rhapsody')
         await expect(t).toBeVisible()
-        const linea = t.locator('[data-linea-tema]')
         const completo = 'Sol con un nombre larguísimo para probar el recorte · del álbum'
-        await expect(linea).toHaveAttribute('title', completo)
         await expect(t).toHaveAccessibleName(new RegExp(`Tema: ${completo}\\.$`))
-        const medidas = await linea.locator('> span').evaluate((e) => ({
-          recorta: e.scrollWidth > e.clientWidth,
-          puntos: getComputedStyle(e).textOverflow,
-          cajaDentro:
-            e.getBoundingClientRect().right <= e.closest('article')!.getBoundingClientRect().right
-        }))
-        expect(medidas.puntos).toBe('ellipsis')
-        expect(medidas.recorta).toBe(true)
-        expect(medidas.cajaDentro).toBe(true)
+        // El tema ya no ocupa una línea de la tarjeta: se lee entero en «Aplicar tema…» del ⋯.
+        await expect(t.locator('[data-linea-tema]')).toHaveCount(0)
+        await t.getByRole('button', { name: /^Más acciones/ }).click()
+        const item = v.getByRole('menuitem', { name: 'Aplicar tema…' })
+        await expect(item).toContainText(completo)
+        const cabe = await item.evaluate(
+          (e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth
+        )
+        expect(cabe).toBe(true)
       },
       {
         dpr: 1.25,
@@ -293,7 +293,7 @@ test.describe('Biblioteca: editar datos, plegado y teclado (B7, B12, B15)', () =
       await v.keyboard.press('Escape')
       await expect(capa).toHaveCount(0)
 
-      await expect(v.getByRole('radio', { name: 'Artista', exact: true })).toBeChecked()
+      await expect(v.getByRole('button', { name: 'Agrupar por: Artista' })).toBeVisible()
       await expect(v.getByRole('radio', { name: /^Listas/ })).toBeChecked()
       await expect(v.getByRole('button', { name: 'Desplegar ABBA' })).toBeVisible()
       await expect(tarjeta(v, 'Bohemian Rhapsody')).toBeFocused()

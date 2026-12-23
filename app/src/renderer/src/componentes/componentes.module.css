@@ -438,6 +438,7 @@
   position: fixed;
   z-index: 30;
   min-width: 12rem;
+  max-width: 24rem;
   overflow-y: auto;
   padding: var(--e-1);
   border-radius: var(--r-m);
@@ -465,6 +466,9 @@
   height: auto;
   min-height: var(--objetivo-minimo);
   padding-block: var(--e-2);
+}
+.itemMarca {
+  margin-left: auto;
 }
 .itemTexto {
   display: flex;

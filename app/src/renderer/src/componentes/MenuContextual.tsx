@@ -9,7 +9,7 @@ import {
   type KeyboardEvent
 } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Ellipsis, Lock, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, Ellipsis, Lock, type LucideIcon } from 'lucide-react'
 import { Boton } from './Boton'
 import { BotonIcono } from './BotonIcono'
 import { Icono } from './Icono'
@@ -34,6 +34,8 @@ export interface ItemMenu {
   ariaEtiqueta?: string
   /** Segunda línea del ítem, en `texto-3` (p. ej. `bib.prep.menu.ayuda`). */
   descripcion?: string
+  /** Opción de una lista excluyente (`menuitemradio`): marca la elegida. */
+  marcado?: boolean
   alSeleccionar: () => void
 }
 
@@ -64,7 +66,8 @@ export interface PosicionMenu {
 
 /**
  * Coloca el menú (fixed) respecto al disparador: debajo si cabe; si no, arriba; si no cabe
- * en ninguno, donde haya más espacio con `maxHeight`. Alineado al borde derecho del disparador
+ * en ninguno pero sí en la ventana, pegado al borde inferior; y si tampoco, donde haya más espacio
+ * con `maxHeight`. Alineado al borde derecho del disparador
  * y desplazado para no salirse del viewport.
  */
 export function calcularPosicionMenu(
@@ -80,6 +83,7 @@ export function calcularPosicionMenu(
   let maxHeight: number | undefined
   if (menu.height <= abajo) top = disparador.bottom + separacion
   else if (menu.height <= arriba) top = disparador.top - separacion - menu.height
+  else if (menu.height <= viewport.height - 2 * margen) top = viewport.height - margen - menu.height
   else if (abajo >= arriba) {
     top = disparador.bottom + separacion
     maxHeight = Math.max(abajo, 0)
@@ -120,7 +124,7 @@ export function MenuContextual({
   const idMenu = useId()
 
   const botonesItem = () =>
-    Array.from(lista.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
+    Array.from(lista.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])
 
   // Posición antes de pintar: se mide el menú ya montado y se coloca respecto al disparador.
   useLayoutEffect(() => {
@@ -299,7 +303,8 @@ export function MenuContextual({
                 {it.separadorAntes && <div role="separator" className={estilos.menuSeparador} />}
                 <button
                   type="button"
-                  role="menuitem"
+                  role={it.marcado === undefined ? 'menuitem' : 'menuitemradio'}
+                  aria-checked={it.marcado}
                   tabIndex={-1}
                   className={`${estilos.item} ${it.destructivo ? estilos.itemDestructivo : ''} ${it.descripcion ? estilos.itemConDescripcion : ''}`}
                   aria-disabled={it.noDisponible || it.bloqueado ? true : undefined}
@@ -323,6 +328,7 @@ export function MenuContextual({
                     it.etiqueta
                   )}
                   {it.bloqueado && <Icono icono={Lock} tamano={14} />}
+                  {it.marcado && <Icono icono={Check} tamano={16} className={estilos.itemMarca} />}
                 </button>
               </Fragment>
             ))}
