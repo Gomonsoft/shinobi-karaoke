@@ -11,7 +11,7 @@ const base = (): Letra => letraBase([linea('a', 'Uno', 1000), linea('b', 'Dos', 
 const estilo = estiloPredeterminado()
 
 function montar(letra: Letra, ids: string[] = ['a']) {
-  const p = { elegir: vi.fn(), anadir: vi.fn(), nombres: vi.fn(), cerrar: vi.fn() }
+  const p = { elegir: vi.fn(), irAFunciones: vi.fn(), cerrar: vi.fn() }
   render(<MenuQuienCanta letra={letra} estilo={estilo} ids={ids} ancla={{ x: 10, y: 10 }} {...p} />)
   return p
 }
@@ -20,39 +20,39 @@ const entradas = () =>
     (i.textContent ?? '').replace(/\s+/g, ' ')
   )
 
-it('un solo cantante: Cantante 1 ✓, Coro, separador y Añadir; sin Todos ni Nombres', () => {
+it('un solo cantante: Cantante 1 ✓, Coro, separador y Repartir…; sin Todos ni crear cantantes', () => {
   montar(base())
   expect(entradas()).toEqual(
-    ['Cantante 1', 'Coro', 'Añadir cantante'].map((t) => expect.stringContaining(t))
+    ['Cantante 1', 'Coro', 'Repartir entre varios cantantes…'].map((t) =>
+      expect.stringContaining(t)
+    )
   )
   expect(screen.queryByText(/Todos/)).toBeNull()
-  expect(screen.queryByText(/Nombres de los cantantes/)).toBeNull()
+  expect(screen.queryByText(/Añadir cantante/)).toBeNull()
   expect(screen.getByRole('menuitemradio', { name: /Cantante 1/ })).toBeChecked()
   expect(screen.getAllByRole('separator')).toHaveLength(1)
 })
 
-it('dueto: Todos (los dos) va al final, tras un separador, antes de Añadir y Nombres', () => {
+it('dueto: Todos (los dos) va al final, tras un separador, antes de «Cantantes y coros…»', () => {
   montar(renombrar(anadirCantante(base()), 'c1', 'Ana'))
   expect(entradas()).toEqual([
     expect.stringContaining('Cantante 1 · Ana'),
     expect.stringContaining('Cantante 2'),
     expect.stringContaining('Coro'),
     expect.stringContaining('Todos (los dos)'),
-    expect.stringContaining('Añadir cantante'),
-    expect.stringContaining('Nombres de los cantantes…')
+    expect.stringContaining('Cantantes y coros…')
   ])
   expect(screen.getAllByRole('separator')).toHaveLength(2)
 })
 
-it('con 3 cantantes Todos va junto a los cantantes; con 4 ya no hay Añadir', () => {
+it('con 3 cantantes Todos va junto a los cantantes', () => {
   const tres = anadirCantante(anadirCantante(base()))
   montar(tres)
   expect(entradas().findIndex((t) => t.startsWith('Todos'))).toBe(3)
-  expect(screen.getByRole('menuitem', { name: /Añadir cantante/ })).toBeVisible()
-  expect(screen.getByRole('menuitem', { name: /Nombres de los cantantes/ })).toBeVisible()
+  expect(screen.getByRole('menuitem', { name: 'Cantantes y coros…' })).toBeVisible()
 })
 
-it('1–4, T, C y A eligen; un número sin cantante no hace nada; Esc cierra devolviendo el foco', () => {
+it('1–4, T y C eligen y A no crea nada; un número sin cantante no hace nada; Esc cierra devolviendo el foco', () => {
   const p = montar(anadirCantante(base()))
   const menu = screen.getByRole('menu')
   fireEvent.keyDown(menu, { key: '2' })
@@ -64,7 +64,8 @@ it('1–4, T, C y A eligen; un número sin cantante no hace nada; Esc cierra dev
   fireEvent.keyDown(menu, { key: 'c' })
   expect(p.elegir).toHaveBeenLastCalledWith('coro')
   fireEvent.keyDown(menu, { key: 'a' })
-  expect(p.anadir).toHaveBeenCalledTimes(1)
+  expect(p.elegir).toHaveBeenCalledTimes(3)
+  expect(p.irAFunciones).not.toHaveBeenCalled()
   fireEvent.keyDown(menu, { key: 'Escape' })
   expect(p.cerrar).toHaveBeenLastCalledWith(true)
 })

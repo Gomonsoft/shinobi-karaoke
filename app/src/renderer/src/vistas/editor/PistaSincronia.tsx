@@ -93,8 +93,8 @@ interface Props {
     alternarJuntos(): void
     estilo: Pick<Estilo, 'letra'>
     /** Sin él (modo al ritmo, sesión bloqueada) no hay arrastre entre carriles. */
-    asignar?(destino: Parte | 'nuevo', ids: string[]): void
-    /** Cantantes de la canción (con menos de 4 hay franja «+ Nuevo cantante» al arrastrar). */
+    asignar?(destino: Parte, ids: string[]): void
+    /** Cantantes de la canción (en un dúo sin líneas de Todos, su franja aparece al arrastrar). */
     cantantes: number
     /** Pasar estas líneas a esa parte las solaparía con otra de la misma parte (carril prohibido). */
     solapaAl?(ids: string[], parte: Parte): string | null
@@ -108,7 +108,7 @@ interface Props {
 }
 
 const UMBRAL_ARRASTRE_PX = 8
-type FilaCarril = { id: Parte | 'nuevo'; virtual: boolean }
+type FilaCarril = { id: Parte; virtual: boolean }
 interface EstadoArrastre {
   ids: string[]
   dy: number
@@ -426,23 +426,31 @@ export function PistaSincronia({
   const arrastrando = useRef(false)
   const tragarClic = useRef(false)
   const pista = useRef<HTMLDivElement>(null)
-  // Franjas de destino que solo existen durante el arrastre: «+ Nuevo cantante» (bajo el último cantante)
-  // y «Todos» en un dúo (en su sitio, antes del Coro).
+  // Franjas de destino que solo existen durante el arrastre: las partes sin carril por no tener líneas,
+  // «Todos» en un dúo y «Coro» (propuesta 042). Ninguna crea cantantes (propuesta 041).
+  const franjas: Parte[] =
+    reparto && conCarriles
+      ? [
+          ...(reparto.cantantes === 2 && !reparto.carriles.includes('todos')
+            ? (['todos'] as const)
+            : []),
+          ...(!reparto.carriles.includes('coro') ? (['coro'] as const) : [])
+        ]
+      : []
+  const claveFranjas = franjas.join()
   const filas = useMemo<FilaCarril[]>(() => {
     if (!reparto || !conCarriles) return []
     const base: FilaCarril[] = reparto.carriles.map((id) => ({ id, virtual: false }))
     if (!arrastre) return base
-    const salida = [...base]
-    if (reparto.cantantes === 2 && !reparto.carriles.includes('todos')) {
-      const i = salida.findIndex((f) => f.id === 'coro')
-      salida.splice(i < 0 ? salida.length : i, 0, { id: 'todos', virtual: true })
-    }
-    if (reparto.cantantes < 4) {
-      const ultimo = salida.reduce((n, f, i) => (/^c\d$/.test(f.id) ? i : n), -1)
-      salida.splice(ultimo + 1, 0, { id: 'nuevo', virtual: true })
-    }
-    return salida
-  }, [reparto, conCarriles, arrastre])
+    // En el orden de siempre: cantantes, Todos y Coro.
+    const con = (id: Parte) => claveFranjas.split(',').includes(id)
+    const coro = base.filter((f) => f.id === 'coro')
+    return [
+      ...base.filter((f) => f.id !== 'coro'),
+      ...(con('todos') ? [{ id: 'todos' as const, virtual: true }] : []),
+      ...(con('coro') ? [{ id: 'coro' as const, virtual: true }] : coro)
+    ]
+  }, [reparto, conCarriles, arrastre, claveFranjas])
   // Carriles juntos con voces a la vez: la pista se divide en k sub-filas de 24 px (ninguna región tapa a otra).
   const juntas = Boolean(reparto && reparto.juntos && reparto.carriles.length > 0)
   const ordenDeCarril = (id: string): number =>
@@ -474,13 +482,8 @@ export function PistaSincronia({
       filas.findIndex((f) => f.id === parte)
     )
   // Las franjas de destino miden 24 px; los carriles, `alto`. `tops[i]` es el borde superior de la fila i.
-  const altoFila = (f: FilaCarril): number => (f.virtual || f.id === 'nuevo' ? 24 : alto)
+  const altoFila = (f: FilaCarril): number => (f.virtual ? 24 : alto)
   const tops = filas.reduce<number[]>((acc, f, i) => [...acc, (acc[i] ?? 0) + altoFila(f)], [0])
-  const franjasDeDestino = (): number =>
-    reparto && conCarriles
-      ? (reparto.cantantes === 2 && !reparto.carriles.includes('todos') ? 1 : 0) +
-        (reparto.cantantes < 4 ? 1 : 0)
-      : 0
 
   function cancelarEsteArrastre(): boolean {
     if (!arrastrando.current) return false
@@ -521,7 +524,7 @@ export function PistaSincronia({
       if (Math.abs(dy) < UMBRAL_ARRASTRE_PX) return
       arrastrando.current = true
       e.currentTarget.setPointerCapture?.(e.pointerId)
-      reparto?.alArrastrar?.(franjasDeDestino())
+      reparto?.alArrastrar?.(franjas.length)
     }
     const ids = seleccionadas?.includes(inicio.id) ? [...seleccionadas] : [inicio.id]
     setArrastre({ ids, dy, destino: destinoDe(e.clientY) })
@@ -696,13 +699,11 @@ export function PistaSincronia({
             filas.map((f, i) => {
               // Carril prohibido durante el arrastre: el motivo va dentro (el color no es la única señal).
               const motivoProhibido =
-                arrastre && arrastre.destino === i && f.id !== 'nuevo'
+                arrastre && arrastre.destino === i
                   ? (reparto.solapaAl?.(arrastre.ids, f.id) ?? null)
                   : null
               const sinLineas =
-                !f.virtual &&
-                f.id !== 'nuevo' &&
-                !modelo.regiones.some((r) => parteDeLinea.get(r.id) === f.id)
+                !f.virtual && !modelo.regiones.some((r) => parteDeLinea.get(r.id) === f.id)
               return (
                 <div
                   key={f.id}
@@ -713,25 +714,19 @@ export function PistaSincronia({
                   data-carril={f.id}
                   style={{ top: tops[i], height: altoFila(f) }}
                 >
-                  {f.id === 'nuevo' ? (
-                    <span className={estilos.carrilTexto}>{P.nuevoCarril}</span>
-                  ) : (
-                    <>
-                      <div className={estilos.etiquetaCarril} title={etiquetaParte(letra, f.id)}>
-                        <ChipParte letra={letra} estilo={reparto.estilo} parte={f.id} decorativo />
-                        <span>{nombreCarril(letra, f.id)}</span>
-                      </div>
-                      {motivoProhibido ? (
-                        <span className={estilos.carrilTexto} data-motivo-prohibido="">
-                          {motivoProhibido}
-                        </span>
-                      ) : null}
-                      {sinLineas && !motivoProhibido && (
-                        <span className={estilos.carrilTexto}>
-                          {P.carrilVacio(etiquetaParte(letra, f.id))}
-                        </span>
-                      )}
-                    </>
+                  <div className={estilos.etiquetaCarril} title={etiquetaParte(letra, f.id)}>
+                    <ChipParte letra={letra} estilo={reparto.estilo} parte={f.id} decorativo />
+                    <span>{nombreCarril(letra, f.id)}</span>
+                  </div>
+                  {motivoProhibido ? (
+                    <span className={estilos.carrilTexto} data-motivo-prohibido="">
+                      {motivoProhibido}
+                    </span>
+                  ) : null}
+                  {sinLineas && !motivoProhibido && (
+                    <span className={estilos.carrilTexto}>
+                      {P.carrilVacio(etiquetaParte(letra, f.id))}
+                    </span>
                   )}
                 </div>
               )

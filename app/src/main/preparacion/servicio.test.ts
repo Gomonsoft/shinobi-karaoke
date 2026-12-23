@@ -796,13 +796,15 @@ describe('letras sin marca: fines con confirmación (pregunta 0278)', () => {
   it('una letra sin marca desplazada no se corrige sola', async () => {
     await guardarSinMarca(DESFASE, true)
     await separar()
+    const antes = cancion().letra!.lineas
     expect((await servicio.preparar([id], { finesSinMarca: true })).aceptadas).toStrictEqual([id])
     await servicio.enReposo()
     expect(cancion().letra!.offset_ms).toBe(0)
     expect(cancion().letra!.desfase_corregido_ms).toBeUndefined()
     expect(registro()!.desfase_ms).toBeUndefined()
-    // Solo la línea sin fin recibió uno.
-    expect(registro()!.fines).toMatchObject({ lineas: 1 })
+    // Desplazada, la voz de la línea sin fin llega hasta la siguiente: no hay un final fiable (043).
+    expect(registro()!.fines).toMatchObject({ lineas: 0 })
+    expect(cancion().letra!.lineas).toStrictEqual(antes)
   })
 
   it('con el editor abierto sobre la canción no escribe', async () => {

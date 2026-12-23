@@ -67,7 +67,7 @@ test('secuencia aleatoria con la canción sonando: el editor no se desmonta ni r
         `pantalla de error tras: ${pasos.slice(-6).join(' → ')}`
       ).toHaveCount(0)
     }
-    const lanes = ['c1', 'c2', 'todos', 'coro', 'nuevo']
+    const lanes = ['c1', 'c2', 'todos', 'coro']
     for (let i = 0; i < 40; i++) {
       const eleccion = rnd()
       if (eleccion < 0.35) {

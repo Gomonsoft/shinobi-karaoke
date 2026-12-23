@@ -114,15 +114,16 @@ export function variosCantantes(letra: Pick<Letra, 'partes'>): boolean {
 
 /**
  * Carriles de la línea de tiempo en orden c1–c4, todos, coro. Sin reparto, `[]` (una sola pista).
- * Un carril por cada cantante; Coro siempre; Todos con 3 o más cantantes y, en un dúo, solo si tiene líneas.
+ * Un carril por cada cantante; Coro, solo si tiene líneas (propuesta 042); Todos con 3 o más cantantes y,
+ * en un dúo, solo si tiene líneas.
  */
 export function carriles(letra: LetraReparto): Parte[] {
   if (!tieneReparto(letra)) return []
   const cantantes = cantantesDe(letra)
-  const hayTodos = lineasDe(letra).some((l) => parteDe(l, letra) === 'todos')
+  const hay = (parte: Parte) => lineasDe(letra).some((l) => parteDe(l, letra) === parte)
   const salida: Parte[] = cantantes.map((c) => c.id)
-  if (cantantes.length >= 3 || hayTodos) salida.push('todos')
-  salida.push('coro')
+  if (cantantes.length >= 3 || hay('todos')) salida.push('todos')
+  if (hay('coro')) salida.push('coro')
   return salida
 }
 

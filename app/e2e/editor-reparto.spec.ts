@@ -85,15 +85,15 @@ test('un cantante nuevo trae su carril vacío y Alt + ↓ le lleva una línea', 
   await conDuo(
     'editor-reparto-carril',
     async (v, datos) => {
-      await fila(v, 1).click()
-      await v.keyboard.press('c')
-      await v.getByRole('menuitem', { name: /Añadir cantante/ }).click()
-      // «+ Añadir cantante» le asignó la línea 1; Alt + ↑ la lleva a la parte anterior (Luis).
-      await v.keyboard.press('Alt+ArrowUp')
-      await expect(fila(v, 1)).toHaveAccessibleName(/Canta: Luis/)
-      // Al irse la línea, el carril del Cantante 3 queda vacío y sigue ahí.
+      // Los cantantes se crean solo en Funciones (041).
+      await v.getByRole('radio', { name: 'Funciones' }).click()
+      await v.getByRole('button', { name: 'Añadir cantante' }).click()
       await expect(v.getByText('Arrastra aquí las líneas de Cantante 3')).toBeVisible()
-      await expect.poll(() => partesEnDisco(datos)[0], { timeout: 10_000 }).toBe('c2')
+      await fila(v, 1).click()
+      await v.keyboard.press('Alt+ArrowDown')
+      await v.keyboard.press('Alt+ArrowDown')
+      await expect(fila(v, 1)).toHaveAccessibleName(/Canta: Cantante 3/)
+      await expect.poll(() => partesEnDisco(datos)[0], { timeout: 10_000 }).toBe('c3')
     },
     { titulo: TITULO }
   )

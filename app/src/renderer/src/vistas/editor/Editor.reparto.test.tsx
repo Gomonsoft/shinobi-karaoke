@@ -57,7 +57,7 @@ it('una canción de un solo cantante se ve como en 0.2.2: sin chips, sin menú y
   expect(document.querySelector('[data-chip-parte]')).toBeNull()
   expect(screen.queryByText('Canta')).toBeNull()
   expect(filas()[0]!.getAttribute('aria-label')).not.toMatch(/Canta:/)
-  // C abre el menú también aquí (un cantante: «Cantante 1», «Coro» y «Añadir cantante»).
+  // C abre el menú también aquí (un cantante: «Cantante 1», «Coro» y «Repartir entre varios cantantes…»).
   // En el CI (ubuntu, 362 archivos a la vez) la primera pulsación llegó a veces antes de que el editor
   // tuviera línea principal y el menú no se abría: se repite la tecla hasta que el menú aparece.
   await waitFor(
@@ -73,7 +73,7 @@ it('una canción de un solo cantante se ve como en 0.2.2: sin chips, sin menú y
       .getAllByRole('menuitemradio')
       .map((i) => i.textContent)
   ).toEqual([expect.stringContaining('Cantante 1'), expect.stringContaining('Coro')])
-  expect(within(menu).getByRole('menuitem', { name: /Añadir cantante/ })).toBeVisible()
+  expect(within(menu).getByRole('menuitem', { name: /Repartir entre varios/ })).toBeVisible()
   expect(within(menu).queryByText(/Todos/)).toBeNull()
 })
 
@@ -138,7 +138,9 @@ it('Alt + 3 sin cantante 3 no cambia nada y lo anuncia; Alt + 1…4 leen la tecl
   await screen.findByRole('listbox', { name: 'Líneas' })
   fireEvent.click(filas()[0]!)
   fireEvent.keyDown(filas()[0]!, { key: '3', code: 'Digit3', altKey: true })
-  expect(screen.getByText('Esta canción no tiene cantante 3.')).toBeInTheDocument()
+  expect(
+    screen.getByText('Esta canción no tiene cantante 3. Añádelo en Funciones › Cantantes y coros.')
+  ).toBeInTheDocument()
   expect(filas()[0]!.getAttribute('aria-label')).toContain('Canta: Ana')
   // Opción + 2 en macOS cambia `key` (a «™»), no `code`.
   fireEvent.keyDown(filas()[0]!, { key: '™', code: 'Digit2', altKey: true })
@@ -163,16 +165,14 @@ it('Alt + ↑/↓ lleva la línea a la parte vecina y las pulsaciones seguidas s
   expect(filas()[0]!.getAttribute('aria-label')).toContain('Canta: Cantante 1')
 })
 
-it('«+ Añadir cantante» crea el Cantante 2 y le asigna la selección en un solo paso (C1-E5)', async () => {
+it('en una canción de un cantante, el menú lleva a «Repartir…» en Funciones sin crear nada (041)', async () => {
   montar(cancionLista())
   await screen.findByRole('listbox', { name: 'Líneas' })
   fireEvent.click(filas()[1]!)
   fireEvent.keyDown(filas()[1]!, { key: 'c', code: 'KeyC' })
-  fireEvent.click(await screen.findByRole('menuitem', { name: /Añadir cantante/ }))
-  expect(screen.getByText('Cantante 2 añadido: 1 línea para Cantante 2.')).toBeInTheDocument()
-  expect(filas()[1]!.getAttribute('aria-label')).toContain('Canta: Cantante 2')
-  expect(filas()[0]!.getAttribute('aria-label')).toContain('Canta: Cantante 1')
-  fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+  fireEvent.click(await screen.findByRole('menuitem', { name: /Repartir entre varios/ }))
+  const boton = await screen.findByRole('button', { name: 'Repartir entre varios cantantes' })
+  await waitFor(() => expect(boton).toHaveFocus())
   expect(document.querySelector('[data-chip-parte]')).toBeNull()
 })
 
@@ -244,16 +244,12 @@ it('sin reparto no hay carriles ni botón de juntar y Alt + ↑/↓ no se captur
 
 it('un cantante nuevo trae su carril vacío y Alt + ↓ le lleva una línea (C1-E8)', async () => {
   montar(cancionConCoros())
-  await screen.findByRole('listbox', { name: 'Líneas' })
+  await irAFunciones()
   expect(document.querySelectorAll('[data-carril]')).toHaveLength(2) // Cantante 1 y Coro
-  fireEvent.click(filas()[1]!)
-  fireEvent.keyDown(filas()[1]!, { key: 'c', code: 'KeyC' })
-  fireEvent.click(await screen.findByRole('menuitem', { name: /Añadir cantante/ }))
-  // La línea 2 pasó al Cantante 2; el Cantante 1 ya no tiene la 2.
+  fireEvent.click(screen.getByRole('button', { name: 'Repartir entre varios cantantes' }))
   expect(document.querySelectorAll('[data-carril]')).toHaveLength(3)
-  fireEvent.keyDown(filas()[1]!, { key: 'ArrowUp', altKey: true })
-  expect(filas()[1]!.getAttribute('aria-label')).toContain('Canta: Cantante 1')
   expect(screen.getByText('Arrastra aquí las líneas de Cantante 2')).toBeVisible()
+  fireEvent.click(filas()[1]!)
   fireEvent.keyDown(filas()[1]!, { key: 'ArrowDown', altKey: true })
   expect(filas()[1]!.getAttribute('aria-label')).toContain('Canta: Cantante 2')
 })
@@ -287,8 +283,7 @@ it('con un solo cantante: «Repartir entre varios» crea el Cantante 2 sin líne
   const nombre = await screen.findByRole('textbox', { name: 'Nombre del cantante 2' })
   await waitFor(() => expect(nombre).toHaveFocus())
   expect(screen.getAllByText('Sin líneas')).toHaveLength(2) // Cantante 2 y Coro
-  // Sin líneas de coro ni de Cantante 2 no hay reparto efectivo... pero hay 2 cantantes: carriles.
-  expect(document.querySelectorAll('[data-carril]')).toHaveLength(3)
+  expect(document.querySelectorAll('[data-carril]')).toHaveLength(2) // Cantantes 1 y 2 (042: sin coro no hay carril)
 })
 
 it('con varios: nombre (Intro guarda, Esc devuelve), recuento, quitar con toast y [Deshacer] (C1-E9…E11)', async () => {
@@ -344,12 +339,12 @@ it('«Marcarlas como coro» solo con líneas enteras entre paréntesis; un paso 
   expect(document.querySelector('[data-chip-parte]')).toBeNull()
 })
 
-it('«Nombres de los cantantes…» del menú lleva el foco al nombre del cantante de la selección', async () => {
+it('«Cantantes y coros…» del menú lleva el foco al nombre del cantante de la selección', async () => {
   montar()
   await screen.findByRole('listbox', { name: 'Líneas' })
   fireEvent.click(filas()[1]!)
   fireEvent.keyDown(filas()[1]!, { key: 'c', code: 'KeyC' })
-  fireEvent.click(await screen.findByRole('menuitem', { name: /Nombres de los cantantes/ }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Cantantes y coros…' }))
   const nombre = await screen.findByRole('textbox', { name: 'Nombre del cantante 2' })
   await waitFor(() => expect(nombre).toHaveFocus())
 })
@@ -428,10 +423,8 @@ it('sin voz separada «Escuchar un coro» queda inactivo con su motivo y el nive
 
 it('la etiqueta del carril de un cantante sin nombre dice «Cantante» (el número va en el chip)', async () => {
   montar(cancionLista())
-  await screen.findByRole('listbox', { name: 'Líneas' })
-  fireEvent.click(filas()[1]!)
-  fireEvent.keyDown(filas()[1]!, { key: 'c', code: 'KeyC' })
-  fireEvent.click(await screen.findByRole('menuitem', { name: /Añadir cantante/ }))
+  await irAFunciones()
+  fireEvent.click(screen.getByRole('button', { name: 'Repartir entre varios cantantes' }))
   const etiqueta = document.querySelector('[data-carril="c2"]')!.querySelector('div[title]')!
   expect(etiqueta).toHaveAttribute('title', 'Cantante 2')
   expect(etiqueta.textContent).toBe('2Cantante')
@@ -442,4 +435,18 @@ it('el hueco del chip de la lista mide el chip más ancho de la canción más 8 
   const lista = await screen.findByRole('listbox', { name: 'Líneas' })
   // «A·L» (3 caracteres) es el chip más ancho del dúo: 3 × 7 + 14 + 16.
   expect(lista.style.getPropertyValue('--ancho-col-chip')).toBe('51px')
+})
+
+it('042: el carril del Coro aparece con la primera línea de coro y se va con la última', async () => {
+  montar(cancionLista())
+  await irAFunciones()
+  fireEvent.click(screen.getByRole('button', { name: 'Repartir entre varios cantantes' }))
+  expect(document.querySelector('[data-carril="coro"]')).toBeNull()
+  fireEvent.click(filas()[1]!)
+  // Cantante 1 → Cantante 2 → Todos → Coro, aunque su carril no se vea.
+  for (let i = 0; i < 3; i++) fireEvent.keyDown(filas()[1]!, { key: 'ArrowDown', altKey: true })
+  expect(filas()[1]!.getAttribute('aria-label')).toContain('Canta: Coro')
+  expect(document.querySelector('[data-carril="coro"]')).not.toBeNull()
+  fireEvent.keyDown(filas()[1]!, { key: 'ArrowUp', altKey: true })
+  expect(document.querySelector('[data-carril="coro"]')).toBeNull()
 })

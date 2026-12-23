@@ -106,9 +106,17 @@ export function DialogoAjustarSilencios({
             return (
               <li
                 key={c.id}
-                aria-label={S.filaAria(n, texto, antes, c.finDespues, c.eraFijado, largo)}
+                aria-label={S.filaAria(
+                  n,
+                  texto,
+                  antes,
+                  c.finDespues,
+                  c.eraFijado,
+                  largo,
+                  c.trasPausa
+                )}
               >
-                {S.fila(n, texto, antes, c.finDespues, c.eraFijado, largo)}
+                {S.fila(n, texto, antes, c.finDespues, c.eraFijado, largo, c.trasPausa)}
               </li>
             )
           })}

@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Plus } from 'lucide-react'
+import { Check, Users } from 'lucide-react'
 import type { Estilo } from '@shared/estilo'
 import type { Letra } from '@shared/letra'
-import { cantantesDe, MAX_CANTANTES, type Parte } from '@shared/reparto'
+import { cantantesDe, type Parte } from '@shared/reparto'
 import { Icono } from '../../componentes/Icono'
 import { calcularPosicionMenu, type PosicionMenu } from '../../componentes/MenuContextual'
 import { ChipParte } from './ChipParte'
@@ -22,9 +22,8 @@ interface Props {
   noDisponibles?: Partial<Record<Parte, string>>
   ancla: AnclaMenu
   elegir(parte: Parte): void
-  anadir(): void
-  /** «Nombres de los cantantes…» (solo con 2 o más cantantes). */
-  nombres(): void
+  /** Lleva a Funciones › «Cantantes y coros», el único sitio donde se crean cantantes (propuesta 041). */
+  irAFunciones(): void
   /** Cierra sin cambios; `devolverFoco` lo pide Esc (Tab y un clic fuera dejan el foco donde va). */
   cerrar(devolverFoco: boolean): void
 }
@@ -42,7 +41,7 @@ interface Entrada {
 /** Entradas del menú según el número de cantantes (spec 06 · «Menú ¿Quién canta?»). */
 function entradas(
   letra: Letra,
-  props: Pick<Props, 'elegir' | 'anadir' | 'nombres'> & Pick<Required<Props>, 'noDisponibles'>
+  props: Pick<Props, 'elegir' | 'irAFunciones'> & Pick<Required<Props>, 'noDisponibles'>
 ): Entrada[] {
   const cantantes = cantantesDe(letra)
   const n = cantantes.length
@@ -62,18 +61,18 @@ function entradas(
   lista.push(parte('coro', P.coro, 'C'))
   // En un dúo «Todos» se puede elegir, pero no se destaca: al final, tras un separador.
   if (n === 2) lista.push(parte('todos', P.todosDueto, 'T', true))
-  const acciones: Entrada[] = []
-  if (n < MAX_CANTANTES) {
-    acciones.push({ id: 'anadir', etiqueta: P.anadir, atajo: 'A', accion: props.anadir })
-  }
-  if (n >= 2) acciones.push({ id: 'nombres', etiqueta: P.nombres, accion: props.nombres })
-  if (acciones[0]) acciones[0].separadorAntes = true
-  return [...lista, ...acciones]
+  lista.push({
+    id: 'funciones',
+    etiqueta: n >= 2 ? P.irAFunciones : P.repartirMenu,
+    accion: props.irAFunciones,
+    separadorAntes: true
+  })
+  return lista
 }
 
 /**
  * Menú «¿Quién canta?» (spec 06 · 0.2.3): lo abren el chip, el menú contextual de la fila, la tecla C y
- * la fila «Canta» del panel. Dentro, 1–4, T, C y A eligen; ↑/↓ e Intro, como cualquier menú.
+ * la fila «Canta» del panel. Dentro, 1–4, T y C eligen; ↑/↓ e Intro, como cualquier menú.
  */
 export function MenuQuienCanta({
   letra,
@@ -82,13 +81,12 @@ export function MenuQuienCanta({
   noDisponibles = {},
   ancla,
   elegir,
-  anadir,
-  nombres,
+  irAFunciones,
   cerrar
 }: Props) {
   const caja = useRef<HTMLDivElement>(null)
   const [posicion, setPosicion] = useState<PosicionMenu | null>(null)
-  const lista = entradas(letra, { elegir, anadir, nombres, noDisponibles })
+  const lista = entradas(letra, { elegir, irAFunciones, noDisponibles })
   const comun = parteComun(letra, ids)
 
   const botones = () =>
@@ -203,8 +201,8 @@ export function MenuQuienCanta({
           >
             {x.parte ? (
               <ChipParte letra={letra} estilo={estilo} parte={x.parte} decorativo />
-            ) : x.id === 'anadir' ? (
-              <Icono icono={Plus} tamano={16} />
+            ) : x.id === 'funciones' ? (
+              <Icono icono={Users} tamano={16} />
             ) : (
               <span aria-hidden="true" />
             )}

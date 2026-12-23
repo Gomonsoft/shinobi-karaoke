@@ -92,6 +92,14 @@ describe('DialogoAjustarSilencios', () => {
     expect(filas[1]!.textContent).toContain('silencio largo')
   })
 
+  it('marca las líneas cuyo fin pasó por encima de una pausa', () => {
+    const a = abierta()
+    a.propuesta.cambios[0]!.trasPausa = true
+    montar(a)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver las líneas' }))
+    expect(screen.getAllByText(/tras una pausa/)).toHaveLength(1)
+  })
+
   it('el aviso de obsoleto es un alert', () => {
     montar({ ...abierta(), obsoleto: true })
     expect(screen.getByRole('alert').textContent).toMatch(/Los tiempos cambiaron/)
