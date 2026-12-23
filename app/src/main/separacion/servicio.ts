@@ -1,6 +1,8 @@
-import { access, mkdir, readdir, rename, rm } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, rename, rm } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import {
+  formatoDePistas,
+  rutasDeAudio,
   ENV_INTENTO,
   ENV_SEPARADOR_FALSO,
   estimarSegundosSeparacion,
@@ -17,6 +19,7 @@ import {
   type TrabajoIpc
 } from '../../shared'
 import type { CambioCancion, ResumenCancion } from '../biblioteca'
+import { buscarAudio } from '../biblioteca/audio'
 import { modoSeparacionVigente, type ConfigParcial } from '../configuracion'
 import { limpiarModelos } from '../runtime/modelos'
 import type { ContextoEmpezar, InicioTrabajo, PeticionTrabajo, PlanReintento } from '../trabajos'
@@ -94,12 +97,6 @@ export interface DependenciasServicioSeparacion {
 }
 
 const MEMORIA = new Set(['MEMORIA_INSUFICIENTE', 'PROCESO_TERMINADO'])
-
-const existe = (ruta: string): Promise<boolean> =>
-  access(ruta).then(
-    () => true,
-    () => false
-  )
 
 const argumentosNoValidos = (mensaje: string): ErrorSeparacion =>
   new ErrorSeparacion('ARGUMENTOS_NO_VALIDOS', mensaje)
@@ -201,7 +198,7 @@ export class ServicioSeparacion {
       if (cancion.pasos.fuente.estado !== 'completado') {
         throw argumentosNoValidos('La fuente de la canción no está lista.')
       }
-      if (!(await existe(join(this.carpeta(cancionId), 'fuente', 'mezcla.flac')))) {
+      if (!(await buscarAudio(this.carpeta(cancionId), 'mezcla', cancion.fuente.mezcla))) {
         throw argumentosNoValidos('Falta la mezcla de la canción.')
       }
       this.comprobarPaso(cancionId, cancion)
@@ -322,14 +319,17 @@ export class ServicioSeparacion {
         await this.asegurarModelo(modo, contexto)
         await rm(tmp, { recursive: true, force: true })
         await mkdir(tmp, { recursive: true })
+        const mezcla =
+          (await buscarAudio(carpeta, 'mezcla', cancion.fuente.mezcla)) ?? cancion.fuente.mezcla
         const ritmoEsperado = this.ritmoEsperado(cancion.metadatos.duracion_ms, c, modo)
         return {
           args: {
-            entrada: join(carpeta, 'fuente', 'mezcla.flac'),
+            entrada: join(carpeta, ...mezcla.split('/')),
             salida_dir: tmp,
             modelo: { id: modo, archivo: modelo.archivo, dir: this.dirModelos() },
             dispositivo,
-            bloques: 'normal'
+            bloques: 'normal',
+            formato: formatoDePistas(mezcla)
           },
           modo,
           dispositivo,
@@ -373,6 +373,17 @@ export class ServicioSeparacion {
           await mkdir(pistasDir, { recursive: true })
           await rename(join(tmp, r.data.voz), join(pistasDir, r.data.voz))
           await rename(join(tmp, r.data.instrumental), join(pistasDir, r.data.instrumental))
+          // Re-separar en otro formato: las pistas anteriores no se quedan ocupando sitio.
+          for (const [audio, nombre] of [
+            ['voz', r.data.voz],
+            ['instrumental', r.data.instrumental]
+          ] as const) {
+            for (const ruta of rutasDeAudio(audio)) {
+              if (basename(ruta) !== nombre) {
+                await rm(join(pistasDir, basename(ruta)), { force: true })
+              }
+            }
+          }
         }
         await (this.deps.publicarPistas?.(cancionId, publicar) ?? publicar())
         await rm(tmp, { recursive: true, force: true })

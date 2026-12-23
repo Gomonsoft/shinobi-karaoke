@@ -222,6 +222,12 @@ export const CANALES = {
     origenDesdeRuta: 'copias:origenDesdeRuta',
     cancelar: 'copias:cancelar'
   },
+  /** Espacio de la biblioteca y «Liberar espacio» (ADR 0032). */
+  almacenamiento: {
+    estado: 'almacenamiento:estado',
+    liberar: 'almacenamiento:liberar',
+    detener: 'almacenamiento:detener'
+  },
   /** Sincronía con la voz (ADR 0028 §3; canales confirmados en la pregunta 0166). */
   alineacion: {
     estado: 'alineacion:estado',
@@ -295,6 +301,8 @@ export const CANALES = {
     copiasCambio: 'copias:cambio',
     /** Progreso de un paquete o una copia (ADR 0027 §2). */
     copiasProgreso: 'copias:progreso',
+    /** Avance y final de «Liberar espacio» (ADR 0032). */
+    almacenamientoCambio: 'almacenamiento:cambio',
     /** Progreso de la alineación y de la descarga de modelos (ADR 0028 §3.2). */
     alineacionProgreso: 'alineacion:progreso',
     /** Resultado de una alineación, en tiempo de audio (pregunta 0166). */
@@ -464,6 +472,9 @@ export const ROLES_POR_CANAL: Record<NombreCanalInvocable, readonly RolVentana[]
   [CANALES.copias.importar]: PRINCIPAL,
   [CANALES.copias.origenDesdeRuta]: PRINCIPAL,
   [CANALES.copias.cancelar]: PRINCIPAL,
+  [CANALES.almacenamiento.estado]: PRINCIPAL,
+  [CANALES.almacenamiento.liberar]: PRINCIPAL,
+  [CANALES.almacenamiento.detener]: PRINCIPAL,
   [CANALES.alineacion.estado]: PRINCIPAL,
   [CANALES.alineacion.descargarModelo]: PRINCIPAL,
   [CANALES.alineacion.cancelarDescarga]: PRINCIPAL,

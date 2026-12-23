@@ -36,6 +36,19 @@ describe('servirMedio', () => {
     expect(await texto(r)).toBe(CONTENIDO.toString())
   })
 
+  it('pide el nombre lógico y sirve el formato que haya, con su tipo (ADR 0032)', async () => {
+    await writeFile(join(bib, ID, 'pistas', 'voz.opus'), 'opus')
+    await writeFile(join(bib, ID, 'fuente', 'mezcla.webm'), 'webm')
+    const voz = await servirMedio(bib, url('pistas/voz.flac'), 'GET', null)
+    expect([voz.headers.get('Content-Type'), await texto(voz)]).toEqual(['audio/ogg', 'opus'])
+    const mezcla = await servirMedio(bib, url('fuente/mezcla.flac'), 'GET', null)
+    expect([mezcla.headers.get('Content-Type'), await texto(mezcla)]).toEqual([
+      'audio/webm',
+      'webm'
+    ])
+    expect((await servirMedio(bib, url('pistas/voz.opus'), 'GET', null)).status).toBe(404)
+  })
+
   it('sirve la miniatura como image/jpeg', async () => {
     const r = await servirMedio(bib, url('fuente/miniatura.jpg'), 'GET', null)
     expect(r.status).toBe(200)

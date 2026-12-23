@@ -1611,6 +1611,33 @@ export interface ProgresoCopiaIpc {
   cancion?: { hechas: number; total: number; titulo: string }
 }
 
+/** Espacio de la biblioteca y «Liberar espacio» (ADR 0032). */
+export const procesoAlmacenamientoSchema = z.object({
+  /** `espacio`: se paró porque no cabía la siguiente canción. */
+  estado: z.enum(['en_curso', 'terminado', 'detenido', 'espacio', 'error']),
+  hechas: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+  /** Canción en curso. */
+  titulo: z.string(),
+  liberados: z.number().nonnegative(),
+  omitidas: z.array(z.object({ titulo: z.string(), motivo: z.enum(['en_uso', 'error']) }))
+})
+export type ProcesoAlmacenamientoIpc = z.infer<typeof procesoAlmacenamientoSchema>
+export const estadoAlmacenamientoSchema = z.object({
+  canciones: z.number().int().nonnegative(),
+  /** Audio de todas las canciones. */
+  bytes: z.number().nonnegative(),
+  /** Canciones con algún audio en FLAC, lo que ocupan esos audios y lo que ocuparían en Opus. */
+  convertibles: z.number().int().nonnegative(),
+  bytesConvertibles: z.number().nonnegative(),
+  bytesDespues: z.number().nonnegative(),
+  duracionMs: z.number().nonnegative(),
+  libreBytes: z.number().nonnegative().nullable(),
+  /** El último proceso de esta sesión, o `null`. */
+  proceso: procesoAlmacenamientoSchema.nullable()
+})
+export type EstadoAlmacenamientoIpc = z.infer<typeof estadoAlmacenamientoSchema>
+
 /** Sincronía con la voz (ADR 0028 §3; canales y formas confirmados en la pregunta 0166). */
 export const estadoAlineacionSchema = z.object({
   /** `false` si la prueba técnica no sirvió o el perfil no lo admite (`ALINEACION_NO_DISPONIBLE`). */
@@ -2032,6 +2059,9 @@ export const CONTRATO = {
     res: origenCopiaIpcSchema.nullable()
   },
   [CANALES.copias.cancelar]: { args: z.tuple([copiasCancelarSchema]), res: z.void() },
+  [CANALES.almacenamiento.estado]: { args: vacio, res: estadoAlmacenamientoSchema },
+  [CANALES.almacenamiento.liberar]: { args: vacio, res: z.void() },
+  [CANALES.almacenamiento.detener]: { args: vacio, res: z.void() },
   [CANALES.alineacion.estado]: { args: vacio, res: estadoAlineacionSchema },
   [CANALES.alineacion.descargarModelo]: { args: z.tuple([idiomaAlineacionSchema]), res: z.void() },
   [CANALES.alineacion.cancelarDescarga]: { args: z.tuple([idiomaAlineacionSchema]), res: z.void() },
@@ -2230,6 +2260,14 @@ export interface ApiShinobi {
     cancelar(trabajoId: string): Promise<void>
     alCambiar(cb: (cambio: CambioCopiaIpc) => void): () => void
     alProgreso(cb: (progreso: ProgresoCopiaIpc) => void): () => void
+  }
+  /** Espacio de la biblioteca y «Liberar espacio» (ADR 0032). */
+  almacenamiento: {
+    estado(): Promise<EstadoAlmacenamientoIpc>
+    /** Empieza o continúa; el avance llega por `alCambiar`. */
+    liberar(): Promise<void>
+    detener(): Promise<void>
+    alCambiar(cb: (proceso: ProcesoAlmacenamientoIpc) => void): () => void
   }
   /** Sincronía con la voz (ADR 0028; canales confirmados en la pregunta 0166). */
   alineacion: {

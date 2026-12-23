@@ -37,7 +37,11 @@ describe('ServicioPicos', () => {
     pistas = join(biblioteca, id, 'pistas')
     await mkdir(pistas, { recursive: true })
     await writeFile(join(pistas, 'voz.flac'), 'voz de prueba')
-    servicio = new ServicioPicos({ dirBiblioteca: biblioteca, tieneVoz: () => true, ejecutar })
+    servicio = new ServicioPicos({
+      dirBiblioteca: biblioteca,
+      rutaVoz: () => 'pistas/voz.flac',
+      ejecutar
+    })
   })
 
   afterEach(async () => {
@@ -80,7 +84,11 @@ describe('ServicioPicos', () => {
     })
     expect(await servicio.leer({ ...peticion, inicioMs: 21 })).toBeNull()
     await servicio.cerrar()
-    servicio = new ServicioPicos({ dirBiblioteca: biblioteca, tieneVoz: () => true, ejecutar })
+    servicio = new ServicioPicos({
+      dirBiblioteca: biblioteca,
+      rutaVoz: () => 'pistas/voz.flac',
+      ejecutar
+    })
     expect(await servicio.solicitar(id)).toEqual({ estado: 'lista', generacion })
     expect(ejecutar).toHaveBeenCalledTimes(1)
   })
@@ -167,7 +175,7 @@ describe('ServicioPicos', () => {
     await servicio.cerrar()
     servicio = new ServicioPicos({
       dirBiblioteca: biblioteca,
-      tieneVoz: () => true,
+      rutaVoz: () => 'pistas/voz.flac',
       ejecutar,
       alListos
     })

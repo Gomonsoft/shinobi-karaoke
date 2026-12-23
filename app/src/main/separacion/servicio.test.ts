@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rm, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServicioBiblioteca } from '../biblioteca'
@@ -128,10 +128,23 @@ describe('separar: reglas de aceptación', () => {
         dir: join(datos, 'modelos')
       },
       dispositivo: 'cpu',
-      bloques: 'normal'
+      bloques: 'normal',
+      formato: 'flac'
     })
     expect(await readdir(tmp)).toEqual([])
     expect(gestor.listar()[0]).toMatchObject({ modo: 'calidad', dispositivo: 'cpu' })
+  })
+
+  it('una fuente con pérdida se separa desde su archivo y entrega Opus (ADR 0032)', async () => {
+    const id = await cancionConFuente(biblioteca, datos)
+    const fuente = join(datos, 'biblioteca', id, 'fuente')
+    await rename(join(fuente, 'mezcla.flac'), join(fuente, 'mezcla.webm'))
+    await biblioteca.actualizar(id, { fuente: { mezcla: 'fuente/mezcla.webm' } })
+    await servicio.separar(id)
+    expect((await arrancado()).args).toMatchObject({
+      entrada: join(fuente, 'mezcla.webm'),
+      formato: 'opus'
+    })
   })
 
   it('usa cuda con el perfil cuda', async () => {

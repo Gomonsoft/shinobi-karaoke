@@ -193,7 +193,8 @@ export type BloquesSeparacion = (typeof BLOQUES_SEPARACION)[number]
 /**
  * Argumentos de `separar`. El worker los valida con las mismas reglas
  * (`worker/shinobi_worker/argumentos_separar.py`).
- * - `entrada`: `fuente/mezcla.flac` (FLAC PCM 16 bits, 44,1 kHz, estéreo).
+ * - `entrada`: `fuente/mezcla.<ext>`; si no es FLAC PCM 16 a 44,1 kHz, el worker la decodifica antes.
+ * - `formato`: el de las pistas; ausente, FLAC (ADR 0032).
  * - `salida_dir`: `biblioteca/<id>/pistas.tmp/`; el main la crea y la vacía.
  * - `modelo.dir`: carpeta `modelos/` del directorio de datos (siempre explícita: `model_file_dir`).
  */
@@ -211,7 +212,8 @@ export const argsSepararSchema = z.strictObject({
     dir: rutaAbsolutaSchema
   }),
   dispositivo: z.enum(DISPOSITIVOS_SEPARACION),
-  bloques: z.enum(BLOQUES_SEPARACION)
+  bloques: z.enum(BLOQUES_SEPARACION),
+  formato: z.enum(['flac', 'opus']).optional()
 })
 
 export type ArgsSeparar = z.infer<typeof argsSepararSchema>
@@ -256,8 +258,8 @@ export const detalleReintentandoSchema = z.object({
 
 /** `datos` del resultado de `separar`; las rutas son relativas a `salida_dir`. */
 export const resultadoSepararSchema = z.object({
-  voz: z.literal('voz.flac'),
-  instrumental: z.literal('instrumental.flac'),
+  voz: z.enum(['voz.flac', 'voz.opus']),
+  instrumental: z.enum(['instrumental.flac', 'instrumental.opus']),
   modelo: z.object({
     id: z.enum(MODELOS_SEPARACION),
     archivo: z.string().min(1),

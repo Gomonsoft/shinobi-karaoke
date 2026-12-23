@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { access, constants, realpath, stat } from 'node:fs/promises'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import {
+  esRutaDeAudio,
   claveFlexible,
   cuantasCaben,
   esCodigoError,
@@ -514,7 +515,7 @@ export class ServicioLote {
       },
       alResultado: (bruto) => {
         const r = resultadoImportarArchivoSchema.safeParse(bruto)
-        if (!r.success || r.data.mezcla !== MEZCLA) {
+        if (!r.success || !esRutaDeAudio('mezcla', r.data.mezcla)) {
           throw new ErrorLote('ERROR_INTERNO', 'El worker devolvió un resultado no válido.')
         }
         return {

@@ -179,7 +179,7 @@ describe('un paquete que no se puede abrir se rechaza entero, sin tocar nada', (
   it('version_formato más nuevo: PAQUETE_VERSION_NUEVA y no se cambia nada', async () => {
     const e = await nuevo()
     const ruta = await paquete(e, false, (_, m) => {
-      m.version_formato = 2
+      m.version_formato = 3
     })
     const o = await leer(e, ruta)
     await expect(o.leer()).rejects.toMatchObject({ codigo: 'PAQUETE_VERSION_NUEVA' })
