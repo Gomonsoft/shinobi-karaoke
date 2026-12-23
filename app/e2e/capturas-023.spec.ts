@@ -171,6 +171,8 @@ test.describe('capturas de revisión de 0.2.3 · feature 1', () => {
 
   test('reproductor C1-R12', async () => {
     await reproductor('duo-canta-1', DUO, sin, 3000, DOS)
+    // 040: canta Ana (acaba a los 4,8 s) y Luis entra a los 5 s.
+    await reproductor('duo-anuncia', DUO, sin, 4400, DOS)
     await reproductor('duo-canta-2', DUO, sin, 6000, DOS)
     await reproductor('duo-todos', DUO, sin, 9500, DOS)
     await reproductor('duo-coro', DUO, sin, 15_500, DOS)

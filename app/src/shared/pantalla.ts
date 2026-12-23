@@ -91,5 +91,8 @@ export const ZONA_ESCALA_SIGUIENTE = 0.7
 /** Mínimos de `S_zona` en múltiplos de `S`: cantantes y coro. */
 export const ZONA_ESCALA_MIN = 0.75
 export const ZONA_CORO_ESCALA_MIN = 0.5
-/** Opacidad de una zona en la que no suena nada. */
-export const ZONA_OPACIDAD_INACTIVA = 0.55
+/** Opacidad de una zona en la que no suena nada (0.2.3.1: 0,35; antes, 0,55). */
+export const ZONA_OPACIDAD_INACTIVA = 0.35
+/** Opacidad de la línea anunciada: la que entra en los próximos `ZONA_ANTICIPACION_MS` (propuesta 040). */
+export const ZONA_OPACIDAD_ANUNCIADA = 0.65
+export const ZONA_ANTICIPACION_MS = 2000

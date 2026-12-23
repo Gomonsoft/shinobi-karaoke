@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { letra as hacerLetra, linea } from '@shared/__fixtures__'
 import { cancionDosCantantes, cancionUnCantanteConCoros } from '@shared/__fixtures__/reparto'
-import { PANTALLA_PREDETERMINADA, ZONA_OPACIDAD_INACTIVA } from '@shared/pantalla'
+import {
+  PANTALLA_PREDETERMINADA,
+  ZONA_OPACIDAD_ANUNCIADA,
+  ZONA_OPACIDAD_INACTIVA
+} from '@shared/pantalla'
 import { letraSchema, type Letra } from '@shared/letra'
 import { solapadas } from '@shared/solapes'
 import { cancionVocesAlaVez } from '@shared/__fixtures__/voces'
@@ -153,7 +157,7 @@ describe('fotogramas por zona', () => {
     return Object.fromEntries(z.map((zona, i) => [zona.id, f[i]!]))
   }
 
-  it('C1-R3: mientras canta Luis su zona está al 100 % y la de Ana espera su próxima al 55 %', () => {
+  it('C1-R3: mientras canta Luis su zona está al 100 % y la de Ana espera su próxima atenuada', () => {
     const f = en(5600)
     expect(f.c2!.opacidadZona).toBe(1)
     expect(f.c1!.opacidadZona).toBe(ZONA_OPACIDAD_INACTIVA)
@@ -179,12 +183,12 @@ describe('fotogramas por zona', () => {
   })
 
   it('la opacidad cambia de forma lineal en D y es instantánea con movimiento reducido', () => {
-    // D = 350 ms (desplazamiento): a mitad, el punto medio entre 0,55 y 1.
-    expect(en(5000 + 175).c2!.opacidadZona).toBeCloseTo(0.55 + 0.45 * 0.5, 5)
+    // D = 350 ms (desplazamiento): a mitad, el punto medio entre 0,65 (anunciada) y 1.
+    expect(en(5000 + 175).c2!.opacidadZona).toBeCloseTo(0.65 + 0.35 * 0.5, 5)
     const reducido = fotogramasDeZonas(zonas, duo, 5000, { ...ctx, movimiento: 'reducido' })
     expect(reducido[2]!.opacidadZona).toBe(1)
     const antes = fotogramasDeZonas(zonas, duo, 4999, { ...ctx, movimiento: 'reducido' })
-    expect(antes[2]!.opacidadZona).toBe(ZONA_OPACIDAD_INACTIVA)
+    expect(antes[2]!.opacidadZona).toBe(ZONA_OPACIDAD_ANUNCIADA)
   })
 
   it('cada zona solo tiene líneas suyas y ninguna ya cantada, en 50 instantes', () => {
@@ -272,6 +276,66 @@ describe('fotogramas por zona', () => {
     expect(c1!.lineas.find((l) => l.desde === 0)!.id).toBe('d3')
     expect(c1!.opacidadZona).toBe(ZONA_OPACIDAD_INACTIVA)
     expect(coro!.actual!.progreso).toBe(0)
+  })
+})
+
+describe('040: anuncio de quién canta después', () => {
+  const partes = duo.partes
+  const cancion = {
+    ...hacerLetra([
+      linea('a', 'Cruza el faro', 2000, { fin_ms: 6000 }),
+      linea('b', 'Vuelve la marea', 6000, { fin_ms: 8000 }),
+      linea('c', 'Responde el viento', 12_000, { fin_ms: 14_000, parte: 'c2' }),
+      linea('d', 'Cantemos todos', 20_000, { fin_ms: 22_000, parte: 'todos' })
+    ]),
+    partes
+  }
+  const z = zonasDeLetra(cancion, { duracionMs: 30_000 })
+  const en = (t: number, movimiento: 'completo' | 'reducido' = 'completo') => {
+    const f = fotogramasDeZonas(z, cancion, t, { ...ctx, movimiento })
+    return Object.fromEntries(z.map((zona, i) => [zona.id, f[i]!]))
+  }
+  const enfasis = (t: number, zona: string, id: string) =>
+    en(t)[zona]!.lineas.find((l) => l.id === id)!.enfasis
+
+  it('a más de 2 s no hay anuncio; dentro, la línea sube al 65 % y la insignia se llena', () => {
+    const espera = { opacidad: 0.35, insignia: 0.35, relleno: 0 }
+    expect(enfasis(9900, 'c2', 'c')).toEqual(espera)
+    expect(enfasis(10_500, 'c2', 'c')).toEqual({ opacidad: 0.65, insignia: 1, relleno: 1 })
+    // La siguiente de su zona y la otra zona siguen en espera.
+    expect(enfasis(10_500, 'c2', 'd')).toEqual(espera)
+    expect(enfasis(10_500, 'c1', 'd')).toEqual(espera)
+    expect(enfasis(12_500, 'c2', 'c')).toEqual({ opacidad: 1, insignia: 1, relleno: 1 })
+  })
+
+  it('una línea de Todos se anuncia a la vez en la zona de cada cantante', () => {
+    for (const id of ['c1', 'c2']) expect(enfasis(19_000, id, 'd')!.opacidad).toBeCloseTo(0.65)
+  })
+
+  it('la siguiente de una zona que suena también espera: no compite con quien entra', () => {
+    expect(enfasis(4000, 'c1', 'a')!.opacidad).toBe(1)
+    expect(enfasis(4000, 'c1', 'b')!.opacidad).toBe(0.35)
+    // Pegada a la anterior, sube a la vez que ocupa su sitio.
+    expect(enfasis(6000, 'c1', 'b')!.opacidad).toBeCloseTo(0.35)
+    expect(enfasis(6400, 'c1', 'b')).toEqual({ opacidad: 1, insignia: 1, relleno: 1 })
+  })
+
+  it('la opacidad no da saltos entre fotogramas y con movimiento reducido es instantánea', () => {
+    let antes: number | undefined
+    for (let t = 8400; t < 13_900; t += 10) {
+      const f = en(t).c2!
+      const nivel = f.lineas.find((l) => l.id === 'c')!.enfasis!.opacidad
+      if (antes !== undefined) expect(Math.abs(nivel - antes), `t=${t}`).toBeLessThan(0.03)
+      antes = nivel
+    }
+    const lineaC = (t: number) => en(t, 'reducido').c2!.lineas.find((l) => l.id === 'c')!
+    expect(lineaC(9999).enfasis!.opacidad).toBe(0.35)
+    expect(lineaC(10_000).enfasis!.opacidad).toBeCloseTo(0.65)
+  })
+
+  it('fuera de las zonas no hay énfasis', () => {
+    const f = fotogramaEn(cancion, 10_500, { ...ctx })
+    expect(f.lineas.every((l) => l.enfasis === undefined)).toBe(true)
   })
 })
 
