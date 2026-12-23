@@ -368,10 +368,14 @@ export function TablaLote({ inicial, aceptadoYoutube }: TablaLoteProps) {
   }, [])
 
   // Espacio libre: al marcar, al desmarcar y al volver a la ventana.
+  const consultaEspacio = useRef(0)
   const refrescarEspacio = useCallback(() => {
+    const esta = ++consultaEspacio.current
     void Promise.resolve()
       .then(() => window.shinobi.fuente.espacioLibre())
       .then((r) => {
+        // Una respuesta pedida antes del «sin espacio» de main no puede borrar su aviso.
+        if (esta !== consultaEspacio.current) return
         setLibreBytes(r.libreBytes)
         setSinEspacioMain(null)
       })
@@ -450,6 +454,7 @@ export function TablaLote({ inicial, aceptadoYoutube }: TablaLoteProps) {
         } catch {
           k = 0
         }
+        consultaEspacio.current++
         setSinEspacioMain(k)
       } else {
         setError({

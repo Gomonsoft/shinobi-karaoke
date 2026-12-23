@@ -307,6 +307,27 @@ describe('modo lote · archivos', () => {
     expect(navegadas).toHaveLength(0)
   })
 
+  it('una consulta de espacio pedida antes no borra el SIN_ESPACIO de main', async () => {
+    const { api } = montar({
+      lectura: lectura(3, { libreBytes: null }),
+      lote: () => Promise.reject({ codigo: 'SIN_ESPACIO', mensaje: 'x', detalles: '{"caben":2}' })
+    })
+    let responder = (): void => undefined
+    api.fuente.espacioLibre.mockImplementation(
+      () =>
+        new Promise((r) => {
+          responder = () => r({ libreBytes: null, factorMinutos: null })
+        })
+    )
+    soltar(['a.mp3', 'b.mp3', 'c.mp3'])
+    await tabla()
+    await waitFor(() => expect(api.fuente.espacioLibre).toHaveBeenCalled())
+    fireEvent.click(botonAnadir())
+    expect(await screen.findByText(/Caben unas 2\./)).toBeInTheDocument()
+    await act(async () => responder())
+    expect(screen.getByText(/Caben unas 2\./)).toBeInTheDocument()
+  })
+
   it('sin factor medido el resumen omite el tiempo', async () => {
     montar({ lectura: lectura(3, { factorMinutos: null }) })
     soltar(['a.mp3', 'b.mp3', 'c.mp3'])
