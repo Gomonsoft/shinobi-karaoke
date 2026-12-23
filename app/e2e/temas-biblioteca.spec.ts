@@ -141,8 +141,7 @@ test.describe('Biblioteca: agrupación, identidad y búsqueda', () => {
         await expect(t).toHaveAccessibleName(new RegExp(`Tema: ${completo}\\.$`))
         // El tema ya no ocupa una línea de la tarjeta: se lee entero en «Aplicar tema…» del ⋯.
         await expect(t.locator('[data-linea-tema]')).toHaveCount(0)
-        await t.getByRole('button', { name: /^Más acciones/ }).click()
-        const item = v.getByRole('menuitem', { name: 'Aplicar tema…' })
+        const item = await abrirMenuTarjeta(v, 'Bohemian Rhapsody', 'Aplicar tema…')
         await expect(item).toContainText(completo)
         const cabe = await item.evaluate(
           (e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth

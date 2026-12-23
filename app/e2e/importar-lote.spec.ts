@@ -206,6 +206,12 @@ test.describe('importación por lotes', () => {
           'Se añadieron 3 canciones. Se están separando; la letra tendrás que buscarla tú.'
         )
       ).toBeVisible()
+      // El aviso dura 10 s, y más con el puntero encima: en una ventana baja tapa «Descargar y añadir».
+      await v
+        .getByTestId('toast')
+        .filter({ hasText: 'Se añadieron 3 canciones' })
+        .getByRole('button', { name: 'Cerrar notificación' })
+        .click()
 
       // 2. Lista de YouTube: aviso ya aceptado, tabla con 2 videos y uno privado sin casilla.
       await v.getByRole('button', { name: 'Añadir canción' }).first().click()

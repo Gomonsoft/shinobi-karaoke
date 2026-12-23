@@ -58,6 +58,7 @@ test('window.shinobi.biblioteca.listar() devuelve la semilla y el renderer no ve
       'alCambiarTemas',
       'alPosicionSesion',
       'alineacion',
+      'almacenamiento',
       'app',
       'avisos',
       'biblioteca',
