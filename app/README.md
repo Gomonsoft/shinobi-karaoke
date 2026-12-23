@@ -2,19 +2,20 @@
 
 Aplicación Electron + React + TypeScript (electron-vite). Ver `docs/arquitectura.md` §5 y ADR 0001/0007.
 
-Requisitos: Node 24 (`.nvmrc`) y npm. Desde esta carpeta: `npm install`.
+Requisitos: Node 24 (`.nvmrc`) y npm. Desde esta carpeta: `npm install` (instala también Bun, que solo se usa para tipos, lint y formato; no se distribuye con la app).
 
-| Comando                  | Qué hace                                                                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run dev`            | Arranca la app con recarga en caliente; usa `SHINOBI_DATOS=.datos-dev` (ignorado por git)                                                                                      |
-| `npm run semilla`        | Crea en `.datos-dev/` una biblioteca de ejemplo (fixtures: listas, borradores, error, dañadas) y `config.json` con instalación completa; idempotente, `-- --limpiar` la recrea |
-| `npm run build`          | Compila main / preload / renderer en `out/`                                                                                                                                    |
-| `npm run lint`           | ESLint (typescript-eslint, react-hooks, jsx-a11y)                                                                                                                              |
-| `npm run format`         | Prettier (`format:check` solo comprueba)                                                                                                                                       |
-| `npm run typecheck`      | `tsc --noEmit` (main/preload/shared y renderer)                                                                                                                                |
-| `npm test`               | Vitest (node para `shared`/`main`, jsdom para el renderer)                                                                                                                     |
-| `npm run test:cobertura` | Vitest con cobertura de `src/shared` (objetivo ≥ 90 %)                                                                                                                         |
-| `npm run test:e2e`       | Compila y ejecuta la prueba de humo Playwright `_electron`                                                                                                                     |
+| Comando                      | Qué hace                                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`                | Arranca la app con recarga en caliente; usa `SHINOBI_DATOS=.datos-dev` (ignorado por git)                                                                                      |
+| `npm run semilla`            | Crea en `.datos-dev/` una biblioteca de ejemplo (fixtures: listas, borradores, error, dañadas) y `config.json` con instalación completa; idempotente, `-- --limpiar` la recrea |
+| `npm run build`              | Compila main / preload / renderer en `out/`                                                                                                                                    |
+| `npm run lint`               | `bun lint` con las reglas de `eslint.config.mjs`                                                                                                                               |
+| `npm run format`             | `bun fmt`; `-- <archivo>` formatea solo ese; `format:check` solo comprueba                                                                                                     |
+| `npm run typecheck`          | `bun check` (main/preload/shared y renderer)                                                                                                                                   |
+| `npm run calidad:referencia` | Lo mismo con Prettier, ESLint y `tsc`; el CI lo usa para contrastar Bun (ADR 0031)                                                                                             |
+| `npm test`                   | Vitest (node para `shared`/`main`, jsdom para el renderer)                                                                                                                     |
+| `npm run test:cobertura`     | Vitest con cobertura de `src/shared` (objetivo ≥ 90 %)                                                                                                                         |
+| `npm run test:e2e`           | Compila y ejecuta la prueba de humo Playwright `_electron`                                                                                                                     |
 
 `SHINOBI_DATOS` sustituye al directorio de datos por SO (ADR 0006). Al arrancar, la app crea ahí `biblioteca/`, `modelos/`, `registros/`, `runtime/` y `config.json` (registro de la app en `registros/app.log`).
 

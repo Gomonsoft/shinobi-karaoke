@@ -1155,7 +1155,9 @@ function EditorActivo({
   useLayoutEffect(() => {
     const id = pedirFocoNombre.current
     if (!id || panelMinimizado || pestana !== 'funciones') return
-    const campo = refRaiz.current?.querySelector<HTMLElement>(`[data-nombre-cantante="${id}"]`)
+    const campo = refRaiz.current?.querySelector<HTMLElement>(
+      id === 'repartir' ? 'button[data-funcion="repartir"]' : `[data-nombre-cantante="${id}"]`
+    )
     if (!campo) return
     pedirFocoNombre.current = null
     campo.focus({ preventScroll: false })
@@ -1598,49 +1600,13 @@ function EditorActivo({
     const destino = parteVecina(letra, parteDe(lineaPrincipal, letra), sentido)
     if (destino) asignarParte(destino, true)
   }
-  /** «+ Añadir cantante» del menú: crea el cantante y le asigna la selección, en un solo paso. */
-  function anadirCantanteDesdeMenu() {
-    if (!repartoEditable) return
-    const accion = {
-      tipo: 'anadir_cantante',
-      asignarA: edicion.seleccionadas,
-      ahora: performance.now()
-    } as const
-    const siguiente = reducirEditor(edicion, accion)
-    if (siguiente.version === edicion.version) return
-    const antes = new Set(cantantesDe(letra).map((c) => c.id))
-    const nuevo = cantantesDe(siguiente.actual.letra).find((c) => !antes.has(c.id))
-    despachar(accion)
-    if (nuevo) {
-      anunciar(
-        P.anuncioNuevo(
-          etiquetaParte(siguiente.actual.letra, nuevo.id),
-          edicion.seleccionadas.length
-        )
-      )
-    }
-    cerrarMenuPartes(true)
-  }
-  /** Soltar regiones en un carril (o en «+ Nuevo cantante»): un paso, como asignar con el menú. */
-  function asignarDesdeArrastre(destino: Parte | 'nuevo', ids: string[]) {
-    if (!repartoEditable) return
-    if (destino !== 'nuevo') {
-      asignarParte(destino, false, ids)
-      return
-    }
-    const accion = { tipo: 'anadir_cantante', asignarA: ids, ahora: performance.now() } as const
-    const siguiente = reducirEditor(edicion, accion)
-    if (siguiente.version === edicion.version) return
-    const antes = new Set(cantantesDe(letra).map((c) => c.id))
-    const nuevo = cantantesDe(siguiente.actual.letra).find((c) => !antes.has(c.id))
-    despachar(accion)
-    if (nuevo) {
-      anunciar(P.anuncioNuevo(etiquetaParte(siguiente.actual.letra, nuevo.id), ids.length))
-    }
+  /** Soltar regiones en un carril: un paso, como asignar con el menú. */
+  function asignarDesdeArrastre(destino: Parte, ids: string[]) {
+    if (repartoEditable) asignarParte(destino, false, ids)
   }
   // --- Funciones › «Cantantes y coros» ---
-  /** Nombre del cantante al que irá el foco cuando la sección esté a la vista (la consume el efecto de abajo). */
-  const pedirFocoNombre = useRef<Parte | null>(null)
+  /** Cantante cuyo nombre (o «Repartir…», sin varios) recibirá el foco con la sección a la vista. */
+  const pedirFocoNombre = useRef<Parte | 'repartir' | null>(null)
   /** «Repartir entre varios» y «+ Añadir cantante» de Funciones: crean el cantante sin líneas y enfocan su nombre. */
   function anadirCantanteSinLineas() {
     if (!repartoEditable) return
@@ -2878,15 +2844,16 @@ function EditorActivo({
             asignarParte(parte)
             cerrarMenuPartes(true)
           }}
-          anadir={anadirCantanteDesdeMenu}
-          nombres={() => {
-            // Foco en el nombre del primer cantante de la selección (sin cantante: el Cantante 1).
+          irAFunciones={() => {
+            // Foco en el nombre del primer cantante de la selección (sin cantante: el Cantante 1) o, con
+            // un solo cantante, en «Repartir entre varios cantantes».
             cerrarMenuPartes(false)
             const primero = edicion.seleccionadas
               .map((id) => letra.lineas.find((l) => l.id === id))
               .map((l) => (l ? parteDe(l, letra) : 'c1'))
               .find((p) => p.startsWith('c') && p !== 'coro')
-            pedirFocoNombre.current = (primero ?? 'c1') as Parte
+            pedirFocoNombre.current =
+              cantantesDe(letra).length > 1 ? ((primero ?? 'c1') as Parte) : 'repartir'
             expandirEnFunciones()
           }}
           cerrar={cerrarMenuPartes}

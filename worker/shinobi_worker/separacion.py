@@ -1,5 +1,9 @@
 """Comando `separar` e interfaz `Separador` (tarea 0060; ADR 0004 y revisiones, ADR 0009 §8).
 
+La entrada puede ser cualquier audio que lea FFmpeg: si no es ya FLAC PCM 16 a 44,1 kHz, se
+decodifica a un temporal dentro de `salida_dir`. Con `formato: "opus"` las pistas se entregan en
+Opus (ADR 0032).
+
 El comando valida la entrada, delega la separacion en un `Separador` y deja en `salida_dir`
 exactamente `voz.flac` e `instrumental.flac`. Fases (`FASES_SEPARACION`): `preparando` (la emite
 el comando), y `cargando_modelo`, `separando` (0-1, `detalle {paso,total}`) y `guardando`, que
@@ -21,7 +25,7 @@ from typing import Any, Protocol
 
 import soundfile as sf
 
-from . import protocolo
+from . import audio_opus, protocolo
 from .argumentos_separar import ArgsSeparar, validar_args_separar
 from .errores import ArgumentosNoValidos, ErrorWorker
 
@@ -88,24 +92,25 @@ def _intento(texto: str | None) -> int | None:
         raise ArgumentosNoValidos(f"{ENV_INTENTO} debe ser un entero") from e
 
 
-def _comprobar_entrada(entrada: Path) -> None:
+def _preparar_entrada(entrada: Path, salida: Path) -> Path:
+    """Devuelve un FLAC listo para el separador: la propia entrada o un temporal en `salida`."""
     if not entrada.is_file():
         raise ArgumentosNoValidos("El archivo de entrada no existe")
     try:
         info = sf.info(str(entrada))
-    except (sf.LibsndfileError, RuntimeError) as e:
-        raise ErrorWorker("FORMATO_NO_SOPORTADO", "La entrada no es un audio legible") from e
+    except (sf.LibsndfileError, RuntimeError):
+        info = None
     if (
-        info.format != "FLAC"
-        or info.subtype != "PCM_16"
-        or info.samplerate != FS
-        or info.channels != CANALES
+        info is not None
+        and info.format == "FLAC"
+        and info.subtype == "PCM_16"
+        and info.samplerate == FS
+        and info.channels == CANALES
     ):
-        raise ErrorWorker(
-            "FORMATO_NO_SOPORTADO",
-            "La entrada debe ser FLAC PCM 16, 44,1 kHz, estereo "
-            f"(es {info.format} {info.subtype} {info.samplerate} Hz, {info.channels} canales)",
-        )
+        return entrada
+    temporal = salida / "mezcla.flac"
+    audio_opus.a_flac(entrada, temporal, FS)
+    return temporal
 
 
 def _comprobar_modelo(a: ArgsSeparar) -> None:
@@ -162,22 +167,29 @@ def separar(args: dict[str, Any], entorno: Mapping[str, str] | None = None) -> N
 
     try:
         protocolo.progreso("preparando", None)
-        _comprobar_entrada(Path(a.entrada))
         _comprobar_modelo(a)
         separador = crear_separador(entorno)
         salida.mkdir(parents=True, exist_ok=True)
+        entrada = _preparar_entrada(Path(a.entrada), salida)
         separador.separar(
-            Path(a.entrada),
+            entrada,
             salida,
             {"id": a.modelo_id, "archivo": a.modelo_archivo, "dir": a.modelo_dir},
             a.dispositivo,
             a.bloques,
             al_progreso,
         )
+        if entrada != Path(a.entrada):
+            entrada.unlink(missing_ok=True)
         if {p.name for p in salida.iterdir()} != {VOZ, INSTRUMENTAL}:
             raise ErrorWorker(
                 "ERROR_INTERNO", "El separador no dejo exactamente voz e instrumental"
             )
+        if a.formato == "opus":
+            for nombre in (VOZ, INSTRUMENTAL):
+                flac = salida / nombre
+                audio_opus.comprimir(flac, flac.with_suffix(".opus"))
+                flac.unlink()
     except BaseException as e:
         if isinstance(e, Exception):
             _vaciar(salida)
@@ -191,8 +203,8 @@ def separar(args: dict[str, Any], entorno: Mapping[str, str] | None = None) -> N
     sep_fin = tiempos.get("separando_fin", fin)
     protocolo.resultado(
         {
-            "voz": VOZ,
-            "instrumental": INSTRUMENTAL,
+            "voz": str(Path(VOZ).with_suffix(f".{a.formato}")),
+            "instrumental": str(Path(INSTRUMENTAL).with_suffix(f".{a.formato}")),
             "modelo": {
                 "id": a.modelo_id,
                 "archivo": a.modelo_archivo,

@@ -6,6 +6,7 @@ import { ContenedorToasts } from '../../componentes/Toasts'
 import { NavegacionContexto } from '../../navegacion/estado'
 import { Biblioteca, reiniciarFiltroDeSesion } from './Biblioteca'
 import { fixtures } from './fixturesApi'
+import { elegirEnMenu } from './montarConSesion'
 import { aparienciaResumenPrueba, resumenConIdentidad } from './resumenPrueba'
 
 const ID_TEMA = '0b9f7a4e-3c1d-4f6a-9d2e-5a8b1c7e4f30'
@@ -59,8 +60,8 @@ describe('Agrupar por', () => {
     montar(todas, { actualizarConfig })
     await screen.findAllByRole('article')
     expect(encabezados()).toEqual([])
-    expect(screen.getByRole('radio', { name: 'Sin agrupar' })).toBeChecked()
-    fireEvent.click(screen.getByRole('radio', { name: 'Artista' }))
+    expect(screen.getByRole('button', { name: 'Agrupar por: Sin agrupar' })).toBeInTheDocument()
+    elegirEnMenu(/^Agrupar por/, 'Artista')
     expect(actualizarConfig).toHaveBeenCalledWith({ biblioteca: { agrupar: 'artista' } })
     expect(encabezados()).toEqual([
       'ABBA· 1 canción',
@@ -72,17 +73,17 @@ describe('Agrupar por', () => {
   it('B1: usa el valor guardado en config y sobrevive a volver a montar la vista', async () => {
     montar(todas, { agrupar: 'album' })
     await waitFor(() => expect(encabezados()).toHaveLength(4))
-    expect(screen.getByRole('radio', { name: 'Álbum' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Agrupar por: Álbum' })).toBeInTheDocument()
     cleanup()
     montar(todas, { agrupar: 'album' })
     await screen.findAllByRole('article')
-    expect(screen.getByRole('radio', { name: 'Álbum' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Agrupar por: Álbum' })).toBeInTheDocument()
   })
 
   it('B1: un fallo al guardar no impide agrupar', async () => {
     montar(todas, { actualizarConfig: () => Promise.reject(new Error('x')) })
     await screen.findAllByRole('article')
-    fireEvent.click(screen.getByRole('radio', { name: 'Artista' }))
+    elegirEnMenu(/^Agrupar por/, 'Artista')
     expect(encabezados()).toHaveLength(3)
   })
 
@@ -143,12 +144,12 @@ describe('tarjeta: tema y portada', () => {
   it('B6/B14: la línea muestra nombre y procedencia; la miniatura solo con neutra', async () => {
     montar([conMiniatura('predeterminado')])
     const t = await screen.findByRole('article')
-    expect(within(t).getByText('Noche ninja · predeterminado')).toBeInTheDocument()
+    expect(t).toHaveAccessibleName(/Tema: Noche ninja · predeterminado\.$/)
     expect(t.querySelector(velo)).not.toBeNull()
     cleanup()
     montar([conMiniatura('artista')])
     const a = await screen.findByRole('article')
-    expect(within(a).getByText('Noche ninja · del artista')).toBeInTheDocument()
+    expect(a).toHaveAccessibleName(/Tema: Noche ninja · del artista\.$/)
     expect(a.querySelector(velo)).toBeNull()
   })
 
@@ -157,18 +158,18 @@ describe('tarjeta: tema y portada', () => {
     await screen.findByRole('article')
     emitir({ id: 'y', resumen: conMiniatura('predeterminado_anterior') })
     const t = await screen.findByRole('article')
-    expect(within(t).getByText('Noche ninja · predeterminado anterior')).toBeInTheDocument()
+    expect(t).toHaveAccessibleName(/Tema: Noche ninja · predeterminado anterior\.$/)
     expect(t.querySelector(velo)).not.toBeNull()
   })
 
-  it('el texto completo va en title y en el nombre accesible', async () => {
+  it('el tema se lee en «Aplicar tema…» del ⋯, no en la tarjeta', async () => {
     montar([conMiniatura('predeterminado_anterior')])
     const t = await screen.findByRole('article')
-    expect(t.querySelector('[data-linea-tema]')).toHaveAttribute(
-      'title',
+    expect(t.querySelector('[data-linea-tema]')).toBeNull()
+    fireEvent.click(within(t).getByRole('button', { name: /Más acciones/, hidden: true }))
+    expect(screen.getByRole('menuitem', { name: 'Aplicar tema…' })).toHaveTextContent(
       'Noche ninja · predeterminado anterior'
     )
-    expect(t).toHaveAccessibleName(/Tema: Noche ninja · predeterminado anterior\.$/)
   })
 
   it('tema no disponible', async () => {

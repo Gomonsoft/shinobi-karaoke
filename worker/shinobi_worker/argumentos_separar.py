@@ -11,6 +11,7 @@ from .errores import ArgumentosNoValidos
 MODELOS = ("calidad", "rapido")
 DISPOSITIVOS = ("cpu", "cuda")
 BLOQUES = ("normal", "pequenos")
+FORMATOS = ("flac", "opus")
 
 # Ruta absoluta POSIX, de Windows (`C:\` o `C:/`) o UNC. Igual en cualquier SO del worker.
 _RUTA_ABSOLUTA = re.compile(r"^(?:/|[A-Za-z]:[\\/]|\\\\)")
@@ -25,6 +26,7 @@ class ArgsSeparar:
     modelo_dir: str
     dispositivo: str
     bloques: str
+    formato: str = "flac"
 
 
 def _ruta(valor: Any, nombre: str) -> str:
@@ -53,7 +55,10 @@ def _claves(objeto: Any, nombre: str, esperadas: set[str]) -> dict[str, Any]:
 
 def validar_args_separar(args: Any) -> ArgsSeparar:
     """Devuelve los argumentos tipados o lanza `ArgumentosNoValidos`."""
-    a = _claves(args, "args", {"entrada", "salida_dir", "modelo", "dispositivo", "bloques"})
+    esperadas = {"entrada", "salida_dir", "modelo", "dispositivo", "bloques"}
+    if isinstance(args, dict) and "formato" in args:
+        esperadas.add("formato")
+    a = _claves(args, "args", esperadas)
     m = _claves(a["modelo"], "modelo", {"id", "archivo", "dir"})
     archivo = m["archivo"]
     if (
@@ -71,4 +76,5 @@ def validar_args_separar(args: Any) -> ArgsSeparar:
         modelo_dir=_ruta(m["dir"], "modelo.dir"),
         dispositivo=_opcion(a["dispositivo"], "dispositivo", DISPOSITIVOS),
         bloques=_opcion(a["bloques"], "bloques", BLOQUES),
+        formato=_opcion(a.get("formato", "flac"), "formato", FORMATOS),
     )

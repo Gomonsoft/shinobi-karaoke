@@ -65,7 +65,9 @@ describe('tarjeta de la Biblioteca (X1–X3)', () => {
     const lista = opciones()
     expect(lista.indexOf('Exportar video…')).toBe(lista.indexOf('Editar datos') + 1)
     expect(lista.indexOf('Exportar paquete…')).toBe(lista.indexOf('Exportar video…') + 1)
-    expect(lista.indexOf('Aplicar tema…')).toBeGreaterThan(lista.indexOf('Exportar video…'))
+    expect(lista.findIndex((t) => t?.startsWith('Aplicar tema…'))).toBeGreaterThan(
+      lista.indexOf('Exportar video…')
+    )
     fireEvent.click(screen.getByRole('menuitem', { name: 'Exportar video…' }))
     expect(valor.abrir).toHaveBeenCalledWith({ cancionId: resumenPrueba().id })
   })

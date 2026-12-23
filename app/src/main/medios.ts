@@ -2,16 +2,18 @@ import { createReadStream } from 'node:fs'
 import { realpath, stat } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { Readable } from 'node:stream'
+import { MIME_AUDIO, NOMBRES_AUDIO, extensionDe, rutasDeAudio } from '../shared/audio'
 
 /** Esquema del protocolo de medios (0012). */
 export const ESQUEMA_MEDIOS = 'shinobi-media'
 
-/** Única lista blanca de rutas servibles (relativas a `biblioteca/<id>/`) y su tipo MIME. */
-const PERMITIDOS: Readonly<Record<string, string>> = {
-  'fuente/mezcla.flac': 'audio/flac',
-  'fuente/miniatura.jpg': 'image/jpeg',
-  'pistas/voz.flac': 'audio/flac',
-  'pistas/instrumental.flac': 'audio/flac'
+/**
+ * Única lista blanca de rutas servibles y los archivos que las responden, por orden (relativos a
+ * `biblioteca/<id>/`). Un audio se pide por su nombre lógico `.flac`; el tipo MIME es el del archivo real.
+ */
+const PERMITIDOS: Readonly<Record<string, readonly string[]>> = {
+  'fuente/miniatura.jpg': ['fuente/miniatura.jpg'],
+  ...Object.fromEntries(NOMBRES_AUDIO.map((a) => [rutasDeAudio(a)[0], rutasDeAudio(a)]))
 }
 
 /** Los ids son UUID; el host de un esquema `standard` llega en minúsculas. */
@@ -111,13 +113,19 @@ export async function servirMedio(
   if (!pedido) return noEncontrado(conCors)
 
   let rutaReal: string
+  let servida = pedido.ruta
   let tam: number
   try {
     const raiz = await realpath(join(dirBiblioteca, pedido.id))
     const raizBiblioteca = await realpath(dirBiblioteca)
     // La carpeta de la canción debe ser hija directa de la biblioteca (no un enlace hacia fuera).
     if (raiz !== join(raizBiblioteca, pedido.id)) return noEncontrado(conCors)
-    rutaReal = await realpath(join(raiz, ...pedido.ruta.split('/')))
+    const candidatas = PERMITIDOS[pedido.ruta] as readonly string[]
+    for (const c of candidatas) {
+      servida = c
+      if (await stat(join(raiz, ...c.split('/'))).catch(() => null)) break
+    }
+    rutaReal = await realpath(join(raiz, ...servida.split('/')))
     if (!rutaReal.startsWith(raiz + sep)) return noEncontrado(conCors)
     const info = await stat(rutaReal)
     if (!info.isFile()) return noEncontrado(conCors)
@@ -126,7 +134,7 @@ export async function servirMedio(
     return noEncontrado(conCors)
   }
 
-  const tipo = PERMITIDOS[pedido.ruta] as string
+  const tipo = MIME_AUDIO[extensionDe(servida)] ?? 'image/jpeg'
   const rango = interpretarRango(cabeceraRango, tam)
   if (rango === 'invalido') return rangoNoSatisfacible(tam, conCors)
 

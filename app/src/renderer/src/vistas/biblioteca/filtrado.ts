@@ -1,19 +1,12 @@
+import { normalizarBusqueda } from '@shared/busqueda'
 import { recuentosBandeja } from '@shared/derivados'
 import type { ResumenCancionIpc } from '@shared/ipc'
 import { esListaParaRevisar } from './tarjeta'
 import type { CasillaBandeja } from './textosPreparacion'
 
-export type FiltroBiblioteca = 'todas' | 'listas' | 'borradores'
+export { normalizarBusqueda }
 
-/** Minúsculas y sin tildes ni otras marcas diacríticas: "cancion" encuentra "Canción". */
-export function normalizarBusqueda(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLocaleLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-}
+export type FiltroBiblioteca = 'todas' | 'listas' | 'borradores'
 
 /**
  * Pertenencia a un filtro. *Listas* se basa en `estado: "lista"`, de modo que incluye las

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { NOMBRES_AUDIO, extensionDe, rutasDeAudio, type Audio } from '../../shared/audio'
 import type { CodigoError } from '../../shared/errores'
 
 /**
@@ -7,7 +8,9 @@ import type { CodigoError } from '../../shared/errores'
  * esquema del manifiesto.
  */
 
-export const VERSION_FORMATO = 1
+/** La 2 admite audio que no es FLAC (ADR 0032); un paquete solo con FLAC se sigue escribiendo como 1. */
+export const VERSION_FORMATO = 2
+export const VERSION_FORMATO_FLAC = 1
 export const EXTENSION_PAQUETE = 'shinobi'
 
 export const ENTRADA_MANIFIESTO = 'manifiesto.json'
@@ -15,19 +18,19 @@ export const ENTRADA_TEMAS = 'temas.json'
 export const ENTRADA_AJUSTES = 'ajustes.json'
 
 /** Los únicos nombres que se extraen bajo `canciones/<id>/` (ADR 0027 §3). */
-export const ARCHIVOS_CANCION = [
+export type ArchivoCancion = string
+export const ARCHIVOS_AUDIO: readonly ArchivoCancion[] = NOMBRES_AUDIO.flatMap(rutasDeAudio)
+export const ARCHIVOS_CANCION: readonly ArchivoCancion[] = [
   'cancion.json',
-  'fuente/mezcla.flac',
   'fuente/miniatura.jpg',
-  'pistas/voz.flac',
-  'pistas/instrumental.flac'
-] as const
-export type ArchivoCancion = (typeof ARCHIVOS_CANCION)[number]
-export const ARCHIVOS_AUDIO: readonly ArchivoCancion[] = [
-  'fuente/mezcla.flac',
-  'pistas/voz.flac',
-  'pistas/instrumental.flac'
+  ...ARCHIVOS_AUDIO
 ]
+/** `cancion.json`, la miniatura y un archivo por audio. */
+const MAX_ARCHIVOS_CANCION = 2 + NOMBRES_AUDIO.length
+
+export const audioDe = (archivo: ArchivoCancion): Audio | null =>
+  NOMBRES_AUDIO.find((a) => rutasDeAudio(a).includes(archivo)) ?? null
+export const esFlac = (archivo: ArchivoCancion): boolean => extensionDe(archivo) === 'flac'
 
 /**
  * Los ids de canción de la app son UUID, pero se admite cualquier nombre de carpeta seguro. Se rechazan los
@@ -47,7 +50,7 @@ export const rutaEnPaquete = (id: string, archivo: ArchivoCancion): string =>
 export const LIMITES = {
   /** 5 archivos por canción como mucho, hasta 5 000 canciones, más manifiesto, temas y ajustes. */
   maxCanciones: 5000,
-  maxEntradas: 5000 * ARCHIVOS_CANCION.length + 3,
+  maxEntradas: 5000 * MAX_ARCHIVOS_CANCION + 3,
   maxManifiesto: 16 * 1024 * 1024,
   maxTemas: 8 * 1024 * 1024,
   maxAjustes: 1024 * 1024,
@@ -58,6 +61,8 @@ export const LIMITES = {
   /** Suma de lo declarado por todas las entradas. */
   maxTotal: 1024 ** 4
 } as const
+
+const admitidoEnV1 = (nombre: ArchivoCancion): boolean => audioDe(nombre) === null || esFlac(nombre)
 
 export function limiteDe(archivo: ArchivoCancion): number {
   if (archivo === 'cancion.json') return LIMITES.maxCancionJson
@@ -96,7 +101,7 @@ const cancionManifiestoSchema = z.object({
   album: z.string().max(1000).nullable().optional().catch(undefined),
   duracion_ms: z.number().int().positive().optional().catch(undefined),
   estado: z.enum(['borrador', 'lista']).optional().catch(undefined),
-  archivos: z.array(archivoManifiestoSchema).max(ARCHIVOS_CANCION.length)
+  archivos: z.array(archivoManifiestoSchema).max(MAX_ARCHIVOS_CANCION)
 })
 
 export const manifiestoSchema = z.object({
@@ -143,7 +148,9 @@ export function validarManifiesto(json: unknown): Manifiesto {
     const vistos = new Set<string>()
     for (const a of c.archivos) {
       const nombre = ARCHIVOS_CANCION.find((n) => a.ruta === rutaEnPaquete(c.id, n))
-      if (!nombre || vistos.has(nombre)) {
+      // Un audio solo puede venir una vez, en un único formato.
+      const clave = nombre && (audioDe(nombre) ?? nombre)
+      if (!nombre || !clave || vistos.has(clave) || (version === 1 && !admitidoEnV1(nombre))) {
         throw new ErrorPaquete(
           'PAQUETE_NO_VALIDO',
           'El manifiesto declara un archivo no permitido.'
@@ -152,7 +159,7 @@ export function validarManifiesto(json: unknown): Manifiesto {
       if (a.bytes > limiteDe(nombre)) {
         throw new ErrorPaquete('PAQUETE_NO_VALIDO', 'Un archivo declara un tamaño excesivo.')
       }
-      vistos.add(nombre)
+      vistos.add(clave)
     }
   }
   for (const e of m.extras) {

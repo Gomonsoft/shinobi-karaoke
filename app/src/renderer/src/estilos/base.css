@@ -14,7 +14,8 @@ html {
 
 body {
   margin: 0;
-  min-width: 1024px;
+  /* La ventana mide 1024 px como mínimo; se descuenta la barra de desplazamiento para no pedir otra. */
+  min-width: 1000px;
   min-height: 100vh;
   background: var(--fondo-0);
   color: var(--texto-1);

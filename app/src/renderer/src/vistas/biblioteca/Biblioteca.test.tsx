@@ -101,7 +101,8 @@ describe('tarjetas', () => {
       name: 'Bohemian Rhapsody, Artista, Lista. Tema: Tema personalizado.'
     })
     expect(within(t).getByText('Artista · 3:55')).toBeInTheDocument()
-    expect(within(t).getByText('Lista')).toBeInTheDocument()
+    expect(t).toHaveAccessibleName(/, Lista\./)
+    expect(within(t).queryByText('Lista')).toBeNull()
     expect(
       screen.getByRole('article', {
         name: 'Casi lista, Artista, Lista. Falta 1 línea por sincronizar. Tema: Tema personalizado.'
@@ -122,7 +123,8 @@ describe('tarjetas', () => {
   it('Lista incompleta: insignia y Reproducir sin cambios, más la línea de aviso', async () => {
     montar([incompleta])
     const t = await screen.findByRole('article')
-    expect(within(t).getByText('Lista')).toBeInTheDocument()
+    expect(t).toHaveAccessibleName(/, Lista\./)
+    expect(within(t).queryByText('Lista')).toBeNull()
     expect(within(t).getByText('Falta 1 línea por sincronizar')).toBeInTheDocument()
     expect(
       within(t).getByRole('button', { name: 'Reproducir «Casi lista»', hidden: true })
@@ -387,7 +389,8 @@ describe('Letra lista (fase 5)', () => {
     expect(tarjeta.querySelector('[style*="background"]')).not.toBeNull()
     emitir({ id: 'l', resumen: { ...ll, modalidad: 'karaoke' } })
     expect(within(screen.getByRole('article')).queryByText('Letra lista')).toBeNull()
-    expect(within(screen.getByRole('article')).getByText('Lista')).toBeInTheDocument()
+    expect(screen.getByRole('article')).toHaveAccessibleName(/, Lista\./)
+    expect(within(screen.getByRole('article')).queryByText('Lista')).toBeNull()
   })
 })
 

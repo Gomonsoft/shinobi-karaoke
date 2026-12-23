@@ -8,6 +8,7 @@ import { hayNueva } from '../acerca/modeloActualizaciones'
 import { AJACT } from '../acerca/textosActualizaciones'
 import { useActualizaciones } from '../acerca/useActualizaciones'
 import estilos from './ajustes.module.css'
+import { AlmacenamientoAjustes } from './AlmacenamientoAjustes'
 import { CopiaAjustes } from './CopiaAjustes'
 import { PreparacionAjustes } from './PreparacionAjustes'
 import { ReproductorAjustes } from './ReproductorAjustes'
@@ -32,6 +33,8 @@ export function Ajustes() {
   const conConfig = typeof window.shinobi.config?.obtener === 'function'
   // Sin API de copias (pruebas de otras vistas) no se muestra «Copia de seguridad».
   const conCopias = conConfig && typeof window.shinobi.copias?.destinoPropuesto === 'function'
+  // Sin API de almacenamiento (pruebas de otras vistas) no se muestra «Almacenamiento».
+  const conAlmacenamiento = typeof window.shinobi.almacenamiento?.estado === 'function'
   const { estado: actualizaciones } = useActualizaciones()
   const nueva = hayNueva(actualizaciones) ? actualizaciones?.disponible : null
   // Abrir Ajustes con una versión anunciada la deja «vista» y apaga el punto del botón (ux/08 · F3).
@@ -97,6 +100,12 @@ export function Ajustes() {
       {conCopias && (
         <>
           <CopiaAjustes />
+          <hr className={estilos.separador} />
+        </>
+      )}
+      {conAlmacenamiento && (
+        <>
+          <AlmacenamientoAjustes />
           <hr className={estilos.separador} />
         </>
       )}

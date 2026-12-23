@@ -20,6 +20,11 @@ export function ratio(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
+/** Blanco o negro, lo que mejor se lea sobre `fondo` (texto de una insignia rellena). */
+export function textoSobre(fondo: string): string {
+  return ratio('#FFFFFF', fondo) >= ratio('#000000', fondo) ? '#FFFFFF' : '#000000'
+}
+
 const MUESTRAS_POR_TRAMO = 9
 
 function tramo(desde: string, hasta: string, ancho: number): string[] {

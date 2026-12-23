@@ -194,12 +194,22 @@ describe('zonas por parte', () => {
     expect(b.querySelectorAll('[data-linea=d3]')).toHaveLength(2)
   })
 
-  it('la zona que no suena se atenúa al 55 % y la que suena queda al 100 %', () => {
+  it('la zona que no suena se atenúa y la que suena queda al 100 %', () => {
     const v = dibujar(5600)
     const opacidad = (n: HTMLElement) => parseFloat(n.style.getPropertyValue('--k-opacidad'))
     expect(opacidad(zona(v, 'c2', 'd2'))).toBe(1)
-    expect(opacidad(zona(v, 'c1', 'd3'))).toBeGreaterThanOrEqual(0.55)
+    expect(opacidad(zona(v, 'c1', 'd3'))).toBeGreaterThanOrEqual(0.35)
     expect(opacidad(zona(v, 'c1', 'd3'))).toBeLessThan(1)
+  })
+
+  it('040: antes de entrar, la insignia va llena y más encendida que su línea', () => {
+    const valor = (n: HTMLElement, v: string) => parseFloat(n.style.getPropertyValue(v))
+    const v = dibujar(4500)
+    const luis = zona(v, 'c2', 'd2')
+    expect(valor(luis, '--k-opacidad')).toBeCloseTo(0.65)
+    expect(valor(luis, '--k-opacidad-insignia')).toBeCloseTo(1)
+    expect(valor(luis, '--k-relleno')).toBe(1)
+    expect(luis.style.getPropertyValue('--k-sobre-insignia')).toBe('#000000')
   })
 
   it('el tamaño de la zona viaja en --k-escala-zona y la insignia sigue a su línea', () => {

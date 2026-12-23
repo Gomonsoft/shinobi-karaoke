@@ -52,6 +52,9 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      # Prettier, ESLint y tsc como contraste de Bun en los tres SO (ADR 0031); se retira cuando
+      # lleven un tiempo coincidiendo.
+      - run: npm run calidad:referencia
       - run: npm audit --omit=dev --audit-level=high
       - run: npm test -- --reporter=verbose
 

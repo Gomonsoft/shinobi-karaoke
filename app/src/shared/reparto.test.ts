@@ -131,13 +131,16 @@ describe('asignar, añadir, quitar y renombrar', () => {
 })
 
 describe('carriles', () => {
-  it('dúo: c1, c2 y coro; todos solo con líneas', () => {
-    expect(carriles(dueto())).toEqual(['c1', 'c2', 'coro'])
-    expect(carriles(asignar(dueto(), ['a'], 'todos'))).toEqual(['c1', 'c2', 'todos', 'coro'])
+  it('dúo: c1 y c2; todos y coro solo con líneas', () => {
+    expect(carriles(dueto())).toEqual(['c1', 'c2'])
+    expect(carriles(asignar(dueto(), ['a'], 'todos'))).toEqual(['c1', 'c2', 'todos'])
+    const conCoro = asignar(dueto(), ['a'], 'coro')
+    expect(carriles(conCoro)).toEqual(['c1', 'c2', 'coro'])
+    expect(carriles(asignar(conCoro, ['a'], 'c1'))).toEqual(['c1', 'c2'])
   })
-  it('trío o más: todos siempre, entre los cantantes y el coro', () => {
-    expect(carriles(trio())).toEqual(['c1', 'c2', 'c3', 'todos', 'coro'])
-    expect(carriles(anadirCantante(trio()))).toEqual(['c1', 'c2', 'c3', 'c4', 'todos', 'coro'])
+  it('trío o más: todos siempre, tras los cantantes', () => {
+    expect(carriles(trio())).toEqual(['c1', 'c2', 'c3', 'todos'])
+    expect(carriles(anadirCantante(trio()))).toEqual(['c1', 'c2', 'c3', 'c4', 'todos'])
   })
   it('un cantante con coros: c1 y coro; un cantante recién añadido tiene su carril vacío', () => {
     expect(carriles(cancionUnCantanteConCoros().letra!)).toEqual(['c1', 'coro'])

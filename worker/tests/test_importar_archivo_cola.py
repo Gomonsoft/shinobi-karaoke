@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 
 import audio_prueba as ap
-import soundfile as sf
 
 
 def test_normaliza_dentro_de_la_carpeta_y_no_borra_el_original(tmp_path: Path):
@@ -29,8 +28,7 @@ def test_normaliza_dentro_de_la_carpeta_y_no_borra_el_original(tmp_path: Path):
     )
     assert p.returncode == 0, p.stderr
     datos = [json.loads(linea) for linea in p.stdout.splitlines()][-1]["datos"]
-    assert datos["mezcla"] == "fuente/mezcla.flac"
+    assert datos["mezcla"] == "fuente/mezcla.mp3"
     assert datos["nombre_original"] == "original.mp3"
-    assert sf.info(str(cancion / "fuente" / "mezcla.flac")).samplerate == 44100
     assert entrada.is_file()
-    assert sorted(x.name for x in (cancion / "fuente").iterdir()) == ["mezcla.flac"]
+    assert sorted(x.name for x in (cancion / "fuente").iterdir()) == ["mezcla.mp3"]

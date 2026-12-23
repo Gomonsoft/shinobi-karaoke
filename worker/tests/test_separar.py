@@ -136,23 +136,38 @@ def test_separador_falso_puede_simular_motor_incompleto(caso):
     assert msgs[-1]["reintentable"] is False
 
 
-def test_entrada_wav_float_no_soportada(caso):
+def test_entrada_en_otros_formatos_se_decodifica(caso):
     args, tmp = caso
-    wav = ap.wav(tmp / "f.wav", ap.tono(3), subtipo="FLOAT")
-    p, msgs = ejecutar({**args, "entrada": str(wav)}, escenario(tmp))
+    for entrada in (
+        ap.wav(tmp / "f.wav", ap.tono(3), subtipo="FLOAT"),
+        ap.flac(tmp / "mono.flac", ap.tono(3, canales=1)),
+        ap.flac(tmp / "48k.flac", ap.tono(3, fs=48000), fs=48000),
+        ap.webm_opus(tmp / "yt.webm", ap.tono(3, fs=48000)),
+    ):
+        p, msgs = ejecutar({**args, "entrada": str(entrada)}, escenario(tmp))
+        assert p.returncode == 0, (entrada.name, msgs[-1])
+        salida = Path(args["salida_dir"])
+        assert sorted(f.name for f in salida.iterdir()) == ["instrumental.flac", "voz.flac"]
+        assert sf.info(str(salida / "voz.flac")).samplerate == 44100
+        assert entrada.is_file()
+
+
+def test_entrada_ilegible(caso):
+    args, tmp = caso
+    p, msgs = ejecutar({**args, "entrada": str(ap.texto_como_mp3(tmp / "t.mp3"))}, escenario(tmp))
     assert p.returncode == 1
     assert msgs[-1]["codigo"] == "FORMATO_NO_SOPORTADO"
+    assert list(Path(args["salida_dir"]).iterdir()) == []
 
 
-def test_entrada_flac_mono_o_otra_frecuencia(caso):
+def test_formato_opus_entrega_solo_opus(caso):
     args, tmp = caso
-    for nombre, senal, fs in (
-        ("mono.flac", ap.tono(3, canales=1), 44100),
-        ("48k.flac", ap.tono(3, fs=48000), 48000),
-    ):
-        flac = ap.flac(tmp / nombre, senal, fs=fs)
-        p, msgs = ejecutar({**args, "entrada": str(flac)}, escenario(tmp))
-        assert msgs[-1]["codigo"] == "FORMATO_NO_SOPORTADO", nombre
+    p, msgs = ejecutar({**args, "formato": "opus"}, escenario(tmp))
+    assert p.returncode == 0, p.stderr
+    datos = msgs[-1]["datos"]
+    assert (datos["voz"], datos["instrumental"]) == ("voz.opus", "instrumental.opus")
+    salida = Path(args["salida_dir"])
+    assert sorted(f.name for f in salida.iterdir()) == ["instrumental.opus", "voz.opus"]
 
 
 def test_entrada_inexistente(caso):

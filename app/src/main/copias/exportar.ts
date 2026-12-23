@@ -10,6 +10,9 @@ import {
   ENTRADA_TEMAS,
   ErrorPaquete,
   VERSION_FORMATO,
+  VERSION_FORMATO_FLAC,
+  audioDe,
+  esFlac,
   rutaEnPaquete,
   type ArchivoCancion,
   type ArchivoManifiesto,
@@ -119,12 +122,15 @@ export async function planificarCanciones(
     const fuenteLista = original.pasos.fuente.estado === 'completado'
     const pistasListas = original.pasos.separacion.estado === 'completado'
     const nombres: ArchivoCancion[] = [
-      ...(conAudio && fuenteLista ? (['fuente/mezcla.flac'] as const) : []),
+      ...(conAudio && fuenteLista ? [original.fuente.mezcla] : []),
       ...(conAudio && pistasListas
-        ? (['pistas/voz.flac', 'pistas/instrumental.flac'] as const)
+        ? [
+            original.pistas?.voz ?? 'pistas/voz.flac',
+            original.pistas?.instrumental ?? 'pistas/instrumental.flac'
+          ]
         : []),
-      ...(fuenteLista && original.fuente.miniatura ? (['fuente/miniatura.jpg'] as const) : [])
-    ]
+      ...(fuenteLista && original.fuente.miniatura ? ['fuente/miniatura.jpg'] : [])
+    ].filter((n) => n === 'fuente/miniatura.jpg' || audioDe(n) !== null)
     const archivos: ArchivoPlan[] = []
     for (const nombre of nombres) {
       const ruta = join(carpeta, ...nombre.split('/'))
@@ -253,7 +259,11 @@ export async function exportarPaquete(
 
     const manifiesto: Manifiesto = {
       formato: 'shinobi',
-      version_formato: VERSION_FORMATO,
+      version_formato: plan.some((c) =>
+        c.archivos.some((a) => audioDe(a.nombre) !== null && !esFlac(a.nombre))
+      )
+        ? VERSION_FORMATO
+        : VERSION_FORMATO_FLAC,
       tipo: peticion.tipo,
       creado: (p.ahora?.() ?? new Date()).toISOString(),
       app: p.version,

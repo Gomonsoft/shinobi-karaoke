@@ -57,12 +57,28 @@
   pointer-events: none;
 }
 
+/* Con insignia, la opacidad va por separado en el texto y en ella: la que entra se enciende antes. */
+.conInsignia {
+  opacity: 1;
+}
+
+.textoLinea {
+  opacity: var(--k-opacidad, 0);
+}
+
 /*
- * Insignia del cantante (sistema visual · 0.2.3): píldora sin relleno, fuera del flujo, a la
+ * Insignia del cantante (sistema visual · 0.2.3): píldora con borde, que se rellena con el color de
+ * su parte al anunciarse o sonar su línea (`--k-relleno`, propuesta 040). Fuera del flujo, a la
  * izquierda de la primera caja de renglón (`--k-insignia-x` la mide el componente). Medidas en
  * em de la línea: texto 0,4, alto 0,6, relleno 0,2 y separación 0,3, que aquí son 2,5× de su 0,4.
  */
 .insignia {
+  --k-color-insignia: color-mix(
+    in srgb,
+    var(--k-color-gris) calc(var(--k-gris, 0) * 100%),
+    var(--k-resaltado-linea, var(--k-resaltado))
+  );
+
   position: absolute;
   top: 1.5em;
   left: var(--k-insignia-x, 0px);
@@ -73,14 +89,20 @@
   align-items: center;
   justify-content: center;
   padding: 0 0.5em;
-  border: max(2px, 0.15em) solid
-    color-mix(
-      in srgb,
-      var(--k-color-gris) calc(var(--k-gris, 0) * 100%),
-      var(--k-resaltado-linea, var(--k-resaltado))
-    );
+  border: max(2px, 0.15em) solid var(--k-color-insignia);
   border-radius: 999px;
-  color: color-mix(in srgb, var(--k-color-gris) calc(var(--k-gris, 0) * 100%), var(--k-color));
+  background: color-mix(
+    in srgb,
+    var(--k-color-insignia) calc(var(--k-relleno, 0) * 100%),
+    transparent
+  );
+  color: color-mix(
+    in srgb,
+    var(--k-sobre-insignia, var(--k-color)) calc(var(--k-relleno, 0) * 100%),
+    color-mix(in srgb, var(--k-color-gris) calc(var(--k-gris, 0) * 100%), var(--k-color))
+  );
+  opacity: var(--k-opacidad-insignia, var(--k-opacidad, 0));
+  text-shadow: 0 0.04em 0.12em rgb(0 0 0 / calc((1 - var(--k-relleno, 0)) * 55%));
   font-size: 0.4em;
   line-height: 1;
   white-space: nowrap;

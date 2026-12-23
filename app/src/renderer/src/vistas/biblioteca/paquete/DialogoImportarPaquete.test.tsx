@@ -145,7 +145,9 @@ describe('Importar: elegir, leer y revisar', () => {
       within(dialogo).getByText('Hacen falta 40 MB; tienes 120,0 GB libres.')
     ).toBeInTheDocument()
     expect(within(dialogo).getByText('Temas: 1 nuevo · 1 ya lo tienes')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: /Qué hacer con/ })).toHaveFocus()
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Qué hacer con/ })).toHaveFocus()
+    )
   })
 
   it('el selector de una fila cambia solo esa y el general pasa a «Mixto»', async () => {

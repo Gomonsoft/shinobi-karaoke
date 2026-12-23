@@ -4,26 +4,22 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--e-5);
-  margin-top: var(--e-4);
+  margin-top: var(--e-2);
 }
 
 .item {
   display: contents;
 }
 
-/* ---------- Cabecera de la vista (fase 4) ---------- */
-.cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-3);
+/* ---------- Controles en la barra de la app (propuesta 045) ---------- */
+.botonBarra {
+  padding: 0 var(--e-3);
 }
 
-.cabeceraAcciones {
-  display: flex;
-  align-items: center;
-  gap: var(--e-2);
+@media (max-width: 1279px) {
+  .textoAncho {
+    display: none;
+  }
 }
 
 /* ---------- Tarjeta ---------- */
@@ -35,6 +31,11 @@
   border: 1px solid var(--borde);
   border-radius: var(--r-m);
   background: var(--fondo-1);
+  /* Enfocar una tarjeta no la deja bajo las dos filas fijas. */
+  scroll-margin: 7.5rem 0 var(--e-4);
+  /* Con cientos de tarjetas, las que no se ven no se maquetan ni se pintan. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 17rem;
 }
 
 .item[data-resaltada] .tarjeta {
@@ -80,7 +81,7 @@
 
 .portada {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 21 / 9;
   background-size: cover;
   background-position: center;
 }
@@ -113,7 +114,7 @@
   display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   font-size: var(--t-titulo);
   line-height: var(--t-titulo-lh);
@@ -150,12 +151,22 @@
 .cuerpo {
   display: flex;
   flex-direction: column;
-  gap: var(--e-2);
+  gap: var(--e-1);
   flex: 1;
-  padding: var(--e-3) var(--e-4) var(--e-4);
+  padding: var(--e-2) var(--e-4) var(--e-3);
+}
+
+.filaTitulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  /* El ⋯ se alinea con el borde del texto, no con el de su zona de pulsación. */
+  margin-right: calc(var(--e-2) * -1);
 }
 
 .titulo {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -163,6 +174,8 @@
 }
 
 .artista {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   color: var(--texto-2);
@@ -188,8 +201,13 @@
   white-space: nowrap;
 }
 
+.filaEstado > :last-child:not(p) {
+  flex: none;
+}
+
 .filaEstado {
   display: flex;
+  min-height: 1.375rem;
   align-items: center;
   justify-content: space-between;
   gap: var(--e-2);
@@ -235,6 +253,11 @@
   flex-wrap: wrap;
   gap: var(--e-2);
   margin-top: auto;
+  padding-top: var(--e-1);
+}
+
+.accionIcono {
+  padding: 0 var(--e-3);
 }
 
 /* ---------- Cargando ---------- */
@@ -254,7 +277,7 @@
   overflow: hidden;
 }
 .esqueletoPortada {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 21 / 9;
   background: var(--fondo-2);
 }
 .esqueletoLinea {
@@ -306,19 +329,33 @@
 }
 
 /* ---------- Filtros y búsqueda ---------- */
+.segundaFila {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 5;
+  margin-top: calc(var(--e-2) - var(--margen-vista));
+  padding: var(--e-2) 0;
+  background: var(--fondo-0);
+}
+
 .barraHerramientas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--e-3);
-  margin-top: var(--e-4);
+  gap: var(--e-2) var(--e-3);
+}
+
+.finHerramientas {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin-left: auto;
 }
 
 .busqueda {
   position: relative;
-  flex: 0 1 20rem;
-  min-width: 12rem;
+  flex: 0 1 34rem;
+  min-width: 10rem;
 }
 
 .busquedaIcono {
@@ -333,11 +370,51 @@
 .campoBusqueda {
   width: 100%;
   min-height: var(--alto-boton);
-  padding: 0 var(--e-3) 0 calc(var(--e-3) + 1.5rem);
+  padding: 0 7rem 0 calc(var(--e-3) + 1.5rem);
   border: 1px solid var(--borde-control);
   border-radius: var(--r-s);
   background: var(--fondo-2);
   color: var(--texto-1);
+}
+
+.campoBusqueda::-webkit-search-cancel-button {
+  display: none;
+}
+
+.campoBusqueda::placeholder {
+  text-overflow: ellipsis;
+}
+
+.busquedaFin {
+  position: absolute;
+  top: 0;
+  right: var(--e-1);
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+  height: 100%;
+  color: var(--texto-2);
+}
+
+.busquedaAtajo {
+  right: var(--e-3);
+  color: var(--texto-3);
+  pointer-events: none;
+}
+
+.busquedaVaciar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--texto-2);
+}
+.busquedaVaciar:hover {
+  background: var(--fondo-3-hover);
 }
 
 .campoBusqueda:focus {
@@ -354,6 +431,92 @@
   color: var(--texto-2);
   text-align: center;
 }
+.sinResultados[data-con-letra] {
+  margin-top: var(--e-3);
+}
+
+/* ---------- En la letra (propuesta 045) ---------- */
+.seccionLetra {
+  margin-top: var(--e-5);
+}
+
+.listaLetra {
+  margin: var(--e-2) 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-m);
+  background: var(--fondo-1);
+  list-style: none;
+}
+.listaLetra > li + li {
+  border-top: 1px solid var(--borde);
+}
+
+.filaLetra {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(8rem, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: var(--e-4);
+  width: 100%;
+  padding: var(--e-2) var(--e-4) var(--e-2) var(--e-2);
+  border: 0;
+  background: transparent;
+  color: var(--texto-1);
+  text-align: left;
+  scroll-margin: 7.5rem 0 var(--e-4);
+}
+.filaLetra:hover {
+  background: var(--fondo-2);
+}
+.filaLetra:focus-visible {
+  outline-offset: -2px;
+}
+
+.miniLetra {
+  height: 2.5rem;
+  border-radius: var(--r-s);
+  background-position: center !important;
+  background-size: cover !important;
+}
+
+.datosLetra {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tituloLetra,
+.artistaLetra,
+.versoLetra {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artistaLetra,
+.versoLetra,
+.accionLetra {
+  color: var(--texto-2);
+}
+
+.accionLetra {
+  min-width: 5.5rem;
+  text-align: right;
+}
+
+/* Con texto en el buscador la página conserva su barra de desplazamiento: la cabecera no salta. */
+.principal[data-buscando] {
+  min-height: 100vh;
+}
+
+.versoLetra mark {
+  background: transparent;
+  color: var(--texto-1);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 
 .accionesVacio {
   display: flex;
@@ -365,13 +528,6 @@
 /* ---------- Agrupar por y grupos (fase 3) ---------- */
 .soloLector {
   composes: soloLector from '../../componentes/componentes.module.css';
-}
-
-.controlAgrupar {
-  display: flex;
-  align-items: center;
-  gap: var(--e-2);
-  color: var(--texto-2);
 }
 
 .grupo {
@@ -433,16 +589,12 @@
 
 /* ---------- Selección múltiple (fase 3, 0173) ---------- */
 .barraSeleccion {
-  position: sticky;
-  top: 0;
-  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--e-3);
-  margin-top: var(--e-3);
-  padding: var(--e-2) var(--e-3);
+  gap: var(--e-2) var(--e-3);
+  padding: var(--e-1) var(--e-3);
   border: 1px solid var(--borde);
   border-radius: var(--r-m);
   background: var(--fondo-2);
@@ -554,37 +706,6 @@
   min-width: 0;
 }
 
-/* ---------- Bandeja de pendientes (0.2.2 · feature 5) ---------- */
-.bandeja {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-2) var(--e-3);
-  margin-top: var(--e-3);
-}
-.bandejaTitulo {
-  color: var(--texto-2);
-}
-.casillaBandeja {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--e-2);
-  min-height: var(--objetivo-minimo);
-  padding: 0 var(--e-3);
-  border: 1px solid var(--borde-control);
-  border-radius: var(--r-pildora);
-  background: var(--fondo-2);
-  color: var(--texto-1);
-  font-size: var(--t-pequeno);
-  white-space: nowrap;
-}
-.casillaBandeja:hover {
-  background: var(--fondo-3-hover);
-}
-.casillaBandeja[aria-pressed='true'] {
-  border-color: var(--acento);
-  background: var(--info-tenue);
-}
 .avisosPrep {
   display: flex;
   flex-direction: column;

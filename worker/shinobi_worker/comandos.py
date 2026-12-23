@@ -123,6 +123,12 @@ def generar_picos(args: dict[str, Any]) -> None:
     comando(args)
 
 
+def comprimir_audio(args: dict[str, Any]) -> None:
+    from .audio_opus import comprimir_audio as comando
+
+    comando(args)
+
+
 def exportar(args: dict[str, Any]) -> None:
     from .exportar import exportar as comando
 
@@ -147,6 +153,7 @@ COMANDOS: dict[str, Callable[[dict[str, Any]], None]] = {
     "descargar-youtube": descargar_youtube,
     "separar": separar,
     "generar-picos": generar_picos,
+    "comprimir-audio": comprimir_audio,
     "exportar": exportar,
     "capacidades-exportacion": capacidades_exportacion,
 }

@@ -159,14 +159,14 @@ describe('modo selección (B8)', () => {
     expect(['q1', 'q2', 'q3'].map((id) => casilla(id).checked)).toEqual([false, false, false])
   })
 
-  it('la selección sobrevive a búsqueda y agrupación y la barra cuenta las que quedan fuera', async () => {
+  it('la selección sobrevive a la búsqueda y la barra cuenta las que quedan fuera', async () => {
     montar([q1, q2, ab])
     await entrar()
+    // La barra de selección ocupa el sitio de los filtros; el buscador sigue a mano.
+    expect(screen.queryByRole('button', { name: /^Agrupar por/ })).toBeNull()
     fireEvent.click(tarjeta('q1'))
     fireEvent.click(tarjeta('ab'))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'abba' } })
-    expect(within(barra()).getByText('2 seleccionadas · 1 fuera de la vista')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', { name: 'Artista' }))
     expect(within(barra()).getByText('2 seleccionadas · 1 fuera de la vista')).toBeInTheDocument()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
     expect(within(barra()).getByText('2 seleccionadas')).toBeInTheDocument()

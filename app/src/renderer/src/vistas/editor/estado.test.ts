@@ -504,7 +504,16 @@ describe('«Fin al final de la voz» con palabras a mano (regla 8.2)', () => {
       tipo: 'ajustar_silencios',
       propuesta: {
         letra: nueva,
-        cambios: [{ id: '1', finAntes: 5000, finDespues: 3000, eraFijado: true, huecoMs: null }],
+        cambios: [
+          {
+            id: '1',
+            finAntes: 5000,
+            finDespues: 3000,
+            eraFijado: true,
+            huecoMs: null,
+            trasPausa: false
+          }
+        ],
         lineasCambiadas: 1,
         finesFijadosCambiados: 1,
         huecosLargos: 0,
