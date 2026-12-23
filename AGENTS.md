@@ -6,8 +6,7 @@ Idioma del proyecto: **español** (código de dominio, textos de interfaz, docum
 
 ## Versión en curso
 - 0.2.3.1 (nombre de trabajo; en la app, `0.2.3-alpha.3`): `docs/versiones/0.2.3.1/backlog.md`. Lo que falta probar a mano, cambios y arreglos, y preguntas para el usuario. Empieza por aquí.
-- Parte de la `0.2.3-alpha.2`, publicada como versión preliminar con las series 0.2.2 y 0.2.3 para recoger feedback de uso real.
-- Rama de trabajo: `version-0.2.3.1` (sale de `develop`), con `docs/` en la rama `version-0.2.3.1` de shinobidocs. Un único PR por versión hacia `develop`.
+- Rama de trabajo: `version-0.2.3.1` (sale de `develop`), con `docs/` en la rama `version-0.2.3.1` de shinobidocs. Un PR por versión hacia `develop`. A `main` solo va un PR de `develop`, cuando el usuario decide publicar y ya ha probado los instaladores del ensayo (`docs/workflow.md`).
 - La sincronía automática con la voz (feature 10 de 0.2.2) sigue condicionada a su prueba técnica. Siguiente versión: sin definir.
 
 ## Dónde está cada cosa
@@ -39,7 +38,7 @@ Procedimientos detallados (en Claude Code son skills; con otra herramienta, lee 
 - **Seguridad de Electron** (ADR 0008): todo lo que llega por IPC se valida con Zod en main; el renderer nunca recibe rutas absolutas (usa `shinobi-media://`); la app empaquetada ignora las variables `SHINOBI_*`, salvo `SHINOBI_DATOS`.
 - **Archivos compartidos** (`shared/ipc.ts`, `shared/canales.ts`, `preload/index.ts`, `main/index.ts`, `main/ipc/handlers.ts`, `renderer/src/App.tsx`): cambios mínimos y aditivos.
 - **No formatees globalmente** (`npm run format`, `ruff format .`): solo los archivos que tocas.
-- **No hagas commits ni push** salvo que se pida.
+- **Pregunta siempre antes** de cada commit, push, PR, fusión o etiqueta, también en `docs/`. Di qué incluye y a qué rama va. Un permiso vale solo para esa acción.
 
 ## Comandos
 Requisitos: Node 24 (`app/.nvmrc`), uv 0.13.7 y Python 3.12 (lo instala uv).
@@ -62,6 +61,7 @@ uv run pytest                             # sin red ni descargas
 ```
 
 - Los E2E y los tests de integración necesitan `uv` en el PATH o en `SHINOBI_UV`, y `uv sync` hecho en `worker/`.
+- Tipos, lint y formato usan Bun, que se instala con `npm install`; todo lo demás sigue con Node y npm (ADR 0031). Para formatear un archivo: `npm run format -- <archivo>`.
 - Las pruebas son feedback, no cobertura. No ejecutes `npm test` completo ni la suite E2E entera salvo que se pida: la regresión es del CI. No lances dos `vitest` a la vez.
 - Antes de tratar un fallo como regresión, mira los casos conocidos en `docs/pruebas.md`.
 - Las pruebas con red son opt-in: `SHINOBI_TESTS_RED=1` (Vitest/Playwright) y `-m red` / `-m pesado` (pytest).
@@ -69,7 +69,7 @@ uv run pytest                             # sin red ni descargas
 ## Documentación en un repositorio aparte
 `docs/` es un submódulo: [`Gomonsoft/shinobidocs`](https://github.com/Gomonsoft/shinobidocs). Toda la documentación generada va ahí.
 - Si `docs/` está vacío: `git submodule update --init`.
-- Un cambio de documentación son dos commits: primero dentro de `docs/` (con push a `main` de shinobidocs, o a su rama `version-X.Y.Z` si define una versión sin implementar) y después `git add docs` aquí, junto con el código al que acompaña. Detalle en `docs/workflow.md` («Dos repositorios»).
+- Un cambio de documentación son dos commits, en este orden (no es permiso para hacerlos): primero dentro de `docs/`, en la rama `version-X.Y.Z` de shinobidocs, y después `git add docs` aquí, junto con el código al que acompaña. La rama de `docs/` se fusiona en su `main` antes de fusionar la versión en `develop`. Detalle en `docs/workflow.md` («Dos repositorios»).
 - El puntero de `develop` y `main` apunta siempre a un commit ya subido de `main` de shinobidocs.
 - El CI no descarga el submódulo: nada que se construya o se pruebe puede leer de `docs/`. Lo que la publicación necesita vive en `lanzamientos/` (notas en `lanzamientos/notas/<X.Y.Z>/<versión>.md`).
 - Pruebas de concepto: `docs/spikes/`. Capturas de revisión: `docs/ux/revisiones/<fase>/`.

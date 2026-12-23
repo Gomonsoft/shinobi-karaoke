@@ -31,10 +31,11 @@
     "paquete:verificar": "node scripts/verificar-paquete.mjs",
     "empaquetar": "electron-builder --publish never",
     "empaquetar:dir": "electron-builder --dir --publish never",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "lint": "bun lint --no-script",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check",
+    "typecheck": "bun check --no-script -p tsconfig.node.json && bun check --no-script -p tsconfig.web.json",
+    "calidad:referencia": "prettier --check . && eslint . && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "test:cambios": "vitest run --changed --passWithNoTests",
     "test:e2e": "npm run build && playwright test",
@@ -42,6 +43,9 @@
     "test:e2e:cambios": "npm run build && playwright test --only-changed --pass-with-no-tests",
     "test:paquete": "playwright test --config playwright.paquete.config.ts",
     "test:cobertura": "vitest run --coverage --coverage.include=src/shared/** --coverage.exclude=src/shared/**/*.test.ts --coverage.exclude=src/shared/__fixtures__/**"
+  },
+  "allowScripts": {
+    "bun@1.5.0": true
   },
   "devDependencies": {
     "@electron/asar": "4.3.1",
@@ -58,6 +62,7 @@
     "@types/yazl": "^3.3.1",
     "@vitejs/plugin-react": "^6.2.1",
     "@vitest/coverage-v8": "^5.1.0",
+    "bun": "1.5.0",
     "cross-env": "^10.1.0",
     "electron": "^45.2.2",
     "electron-builder": "26.18.0",
