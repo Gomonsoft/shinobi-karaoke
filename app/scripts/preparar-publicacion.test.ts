@@ -88,7 +88,7 @@ describe('notas', () => {
 
 const SHA = '9e07c55' + 'a'.repeat(33)
 const ANTERIOR = '1234567' + 'b'.repeat(33)
-const EJECUCION = 'https://github.com/Gomonsoft/shinobi-karaoke/actions/runs/42'
+const EJECUCION = 'https://github.com/shinobi-karaoke/shinobi-karaoke/actions/runs/42'
 const raizReal = join(import.meta.dirname, '..', '..')
 
 /** Raíz falsa con las plantillas reales y, opcionalmente, notas a mano de la versión. */
@@ -130,7 +130,7 @@ describe('prepararPublicacion (canal de versiones)', () => {
     expect(notas).toContain('## Novedades')
     expect(readFileSync(join(salida, 'pie.md'), 'utf8')).toBe(
       '**Compilación:** `9.9.9-alpha.1-1234`, del commit ' +
-        `[\`9e07c55\`](https://github.com/Gomonsoft/shinobi-karaoke/commit/${SHA}). ` +
+        `[\`9e07c55\`](https://github.com/shinobi-karaoke/shinobi-karaoke/commit/${SHA}). ` +
         `Los instaladores se construyeron y se probaron en [esta ejecución de «Empaquetado y publicación»](${EJECUCION}).\n`
     )
     expect(readdirSync(salida)).toContain('que-cambio.json')
@@ -231,9 +231,9 @@ describe('canal de desarrollo', () => {
     expect(notas).toContain(`**Compilación de desarrollo \`${compilacion}\` de Shinobi Karaoke**`)
     expect(notas).toContain('el 22 de noviembre de 2026 a partir del commit')
     expect(notas).toContain(
-      `[1234567…9e07c55](https://github.com/Gomonsoft/shinobi-karaoke/compare/${ANTERIOR}...${SHA})`
+      `[1234567…9e07c55](https://github.com/shinobi-karaoke/shinobi-karaoke/compare/${ANTERIOR}...${SHA})`
     )
-    expect(notas).toContain(`https://github.com/Gomonsoft/shinobi-karaoke/tree/${SHA}`)
+    expect(notas).toContain(`https://github.com/shinobi-karaoke/shinobi-karaoke/tree/${SHA}`)
     const exe = `Shinobi-Karaoke-desarrollo-${compilacion}-Windows-x64.exe`
     expect(notas).toContain(`\`${exe}\` · 0,0 MB`)
     expect(notas).toContain(`SHA-256: \`${sha(`contenido de ${INSTALADORES[2]}`)}\``)

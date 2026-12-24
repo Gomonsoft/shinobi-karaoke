@@ -47,7 +47,7 @@ const SEMVER_SUELTO = String.raw`\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?`
 export const ARCHIVOS_ENLACES = ['README.md', 'INSTALAR.md']
 export const PATRONES_ENLACES = [
   new RegExp(
-    String.raw`(github\.com/Gomonsoft/shinobi-karaoke/releases/(?:download|tag)/v)(${SEMVER_SUELTO})([/)])`,
+    String.raw`(github\.com/shinobi-karaoke/shinobi-karaoke/releases/(?:download|tag)/v)(${SEMVER_SUELTO})([/)])`,
     'g'
   ),
   new RegExp(String.raw`(\*\*Última versión: )(${SEMVER_SUELTO})(, versión preliminar)`, 'g'),

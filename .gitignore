@@ -10,3 +10,6 @@ __pycache__/
 
 # Worktrees de agentes de Claude Code
 .claude/worktrees/
+
+# Notas propias de cada persona: nunca se suben
+/notas-locales/

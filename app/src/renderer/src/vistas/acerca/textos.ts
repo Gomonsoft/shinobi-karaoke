@@ -30,7 +30,7 @@ export const TEXTOS_ACERCA = {
   cargando: 'Cargando…'
 } as const
 
-export const WEB_PROYECTO = 'https://github.com/Gomonsoft/shinobi-karaoke'
+export const WEB_PROYECTO = 'https://github.com/shinobi-karaoke/shinobi-karaoke'
 
 export const AVISO_YOUTUBE = {
   titulo: 'Antes de usar YouTube',

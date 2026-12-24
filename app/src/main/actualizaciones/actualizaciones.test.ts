@@ -67,7 +67,7 @@ describe('leerReleases / elegirNueva', () => {
 })
 
 describe('enlaces', () => {
-  const base = 'https://github.com/Gomonsoft/shinobi-karaoke/releases'
+  const base = 'https://github.com/shinobi-karaoke/shinobi-karaoke/releases'
   it('instalador de cada sistema si figura en los recursos', () => {
     const win = construirEnlaces('0.2.2', ['Shinobi-Karaoke-Windows-x64.exe'], 'win32', false)
     expect(win).toEqual({
@@ -94,7 +94,9 @@ describe('consultarReleases', () => {
     const fetch = vi.fn<FetchConsulta>().mockResolvedValue(json([rel('v1.0.0')]))
     await llamar(fetch)
     const [url, init] = fetch.mock.calls[0] as [string, InitConsulta]
-    expect(url).toBe('https://api.github.com/repos/Gomonsoft/shinobi-karaoke/releases?per_page=30')
+    expect(url).toBe(
+      'https://api.github.com/repos/shinobi-karaoke/shinobi-karaoke/releases?per_page=30'
+    )
     expect(init.headers).toEqual(cabecerasConsulta('1.2.3'))
     expect(Object.keys(init.headers).sort()).toEqual([
       'Accept',

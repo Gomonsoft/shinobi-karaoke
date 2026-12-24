@@ -75,9 +75,9 @@ describe('guía provisional de instalación', () => {
   it('la plantilla E½ cumple los criterios 17, 18, 21 y 22 de la spec 09', () => {
     expect(readmeE12).toContain(`**Última versión: ${version}, versión preliminar.**`)
     expect(readmeE12).toContain(
-      `[Novedades de ${version}](https://github.com/Gomonsoft/shinobi-karaoke/releases/tag/v${version})`
+      `[Novedades de ${version}](https://github.com/shinobi-karaoke/shinobi-karaoke/releases/tag/v${version})`
     )
-    const base = `https://github.com/Gomonsoft/shinobi-karaoke/releases/download/v${version}/`
+    const base = `https://github.com/shinobi-karaoke/shinobi-karaoke/releases/download/v${version}/`
     for (const sistema of SISTEMAS) {
       const svg = `lanzamientos/descarga/descargar-${sistema}.svg`
       expect(readmeE12).toContain(
@@ -97,7 +97,7 @@ describe('guía provisional de instalación', () => {
     }
     expect(pasos).toContain('copia la carpeta **biblioteca**')
     expect(pasos).toContain(
-      '**Descarga Shinobi Karaoke solo desde aquí o desde su [página de versiones](https://github.com/Gomonsoft/shinobi-karaoke/releases).**'
+      '**Descarga Shinobi Karaoke solo desde aquí o desde su [página de versiones](https://github.com/shinobi-karaoke/shinobi-karaoke/releases).**'
     )
     expect(avisoE12).toContain('**Por ahora solo hay versiones preliminares.**')
   })

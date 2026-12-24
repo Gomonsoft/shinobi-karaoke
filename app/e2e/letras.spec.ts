@@ -39,7 +39,7 @@ import { crearTemporal } from './temporales'
  */
 
 const VERSION = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version
-const USER_AGENT = `ShinobiKaraoke/${VERSION} (https://github.com/Gomonsoft/shinobi-karaoke)`
+const USER_AGENT = `ShinobiKaraoke/${VERSION} (https://github.com/shinobi-karaoke/shinobi-karaoke)`
 const idSemilla = (n: number): string => `5eed0000-0000-4000-8000-${String(n).padStart(12, '0')}`
 /** «Borrador sin letra»: separada y sin letra (la semilla no tiene otro modo de llegar a la vista Letra). */
 const SIN_LETRA = 5
