@@ -4,10 +4,10 @@ Software libre (GPL-3.0-or-later) y gratuito para crear karaokes en el escritori
 
 Idioma del proyecto: **español** (código de dominio, textos de interfaz, documentación y mensajes de commit).
 
-## Versión en curso
-- 0.2.3.2 (nombre de trabajo; se publica como `0.2.3`): `docs/versiones/0.2.3.2/backlog.md`. Empieza por aquí. Los arreglos y preguntas pendientes siguen en `docs/versiones/0.2.3.1/backlog.md`.
-- Rama de trabajo: `version-0.2.3.2` (sale de `version-0.2.3.1`), con `docs/` en la rama `version-0.2.3.2` de shinobidocs. Un PR por versión hacia `develop`. A `main` solo va un PR de `develop`, cuando el usuario decide publicar y ya ha probado los instaladores del ensayo (`docs/workflow.md`).
-- La sincronía automática con la voz (feature 10 de 0.2.2) sigue condicionada a su prueba técnica. Siguiente versión: sin definir.
+## Trabajo en curso
+- Se trabaja por **features**, sin fases ni versiones planeadas. La lista única está en `docs/backlog.md`: empieza por aquí.
+- Cada feature va en su rama `feature/<nombre>`, creada desde `develop`, con `docs/` en una rama del mismo nombre si cambia la documentación, y vuelve a `develop` en su propio PR.
+- Cuando el usuario decide hacer un **corte**, se elige el número, se ensayan los instaladores desde `develop` y sale una versión estable hacia `main` (`docs/workflow.md`).
 
 ## Dónde está cada cosa
 - `app/`: Electron + React + TypeScript. `src/main/` (estado y disco), `src/preload/`, `src/renderer/src/` (interfaz), `src/shared/` (esquemas Zod, contratos IPC y reglas de dominio puras), `e2e/` (Playwright).
@@ -22,7 +22,7 @@ Un solo agente principal lleva cada tarea de principio a fin: decide, diseña, i
 2. **Planifica** si el cambio toca varios archivos o el enfoque no está claro; si el cambio es pequeño, hazlo directamente. Si falta una decisión técnica o la spec de una vista, escríbela antes de implementar.
 3. **Implementa** solo lo que pide la tarea (estado `En curso`), con los textos de la spec al pie de la letra.
 4. **Verifica** con los comandos de abajo y muestra el resultado real. Si algo falla o no se ha probado, dilo.
-5. **Cierra**: tarea `Hecha`, «Notas de implementación» rellenas y su fila del backlog al día.
+5. **Cierra**: «Notas de implementación» rellenas si hay tarea, y la feature en «Hecho desde el último corte» de `docs/backlog.md`.
 
 Procedimientos detallados (en Claude Code son skills; con otra herramienta, lee el archivo cuando toque):
 - Decisión tecnológica, ADR o desglose en tareas: `.claude/skills/decision-tecnica/SKILL.md`
@@ -69,7 +69,7 @@ uv run pytest                             # sin red ni descargas
 ## Documentación en un repositorio aparte
 `docs/` es un submódulo: [`Gomonsoft/shinobidocs`](https://github.com/Gomonsoft/shinobidocs). Toda la documentación generada va ahí.
 - Si `docs/` está vacío: `git submodule update --init`.
-- Un cambio de documentación son dos commits, en este orden (no es permiso para hacerlos): primero dentro de `docs/`, en la rama `version-X.Y.Z` de shinobidocs, y después `git add docs` aquí, junto con el código al que acompaña. La rama de `docs/` se fusiona en su `main` antes de fusionar la versión en `develop`. Detalle en `docs/workflow.md` («Dos repositorios»).
+- Un cambio de documentación son dos commits, en este orden (no es permiso para hacerlos): primero dentro de `docs/`, en la rama `feature/<nombre>` de shinobidocs, y después `git add docs` aquí, junto con el código al que acompaña. La rama de `docs/` se fusiona en su `main` antes de fusionar la feature en `develop`. Detalle en `docs/workflow.md` («Dos repositorios»).
 - El puntero de `develop` y `main` apunta siempre a un commit ya subido de `main` de shinobidocs.
 - El CI no descarga el submódulo: nada que se construya o se pruebe puede leer de `docs/`. Lo que la publicación necesita vive en `lanzamientos/` (notas en `lanzamientos/notas/<X.Y.Z>/<versión>.md`).
-- Pruebas de concepto: `docs/spikes/`. Capturas de revisión: `docs/ux/revisiones/<fase>/`.
+- Pruebas de concepto: `docs/spikes/`. Capturas de revisión: `docs/ux/revisiones/<feature>/`.
