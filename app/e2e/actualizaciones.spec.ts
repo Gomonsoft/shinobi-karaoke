@@ -16,7 +16,7 @@ import { crearTemporal } from './temporales'
 
 const VERSION = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'))
   .version as string
-const USER_AGENT = `ShinobiKaraoke/${VERSION} (https://github.com/Gomonsoft/shinobi-karaoke)`
+const USER_AGENT = `ShinobiKaraoke/${VERSION} (https://github.com/shinobi-karaoke/shinobi-karaoke)`
 
 const RELEASES = [
   {
@@ -105,7 +105,7 @@ test.describe('Aviso de versión nueva', () => {
       expect(doble.peticiones).toHaveLength(1)
 
       const { url, cabeceras } = doble.peticiones[0]!
-      expect(url).toBe('/repos/Gomonsoft/shinobi-karaoke/releases?per_page=30')
+      expect(url).toBe('/repos/shinobi-karaoke/shinobi-karaoke/releases?per_page=30')
       expect(cabeceras['user-agent']).toBe(USER_AGENT)
       expect(cabeceras['accept']).toBe('application/vnd.github+json')
       expect(cabeceras['x-github-api-version']).toBe('2022-11-28')

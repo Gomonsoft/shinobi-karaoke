@@ -4,7 +4,7 @@ import { analizarEtiqueta, compararVersiones, esPrevia } from '../../shared/vers
 
 /** Consulta a la API de Releases de GitHub y selección de la versión nueva (ADR 0023 §1, §2, §5). */
 
-export const REPOSITORIO = 'Gomonsoft/shinobi-karaoke'
+export const REPOSITORIO = 'shinobi-karaoke/shinobi-karaoke'
 export const URL_GITHUB_API = 'https://api.github.com'
 export const URL_PROYECTO = `https://github.com/${REPOSITORIO}`
 export const ENTORNO_GITHUB_URL = 'SHINOBI_GITHUB_URL'

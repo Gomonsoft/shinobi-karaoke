@@ -40,7 +40,7 @@ export const AJACT = {
 
 /** Sección «Actualizar a una versión nueva» de `INSTALAR.md` (spec 09 · Feature 3). */
 export const ENLACE_GUIA_ACTUALIZAR =
-  'https://github.com/Gomonsoft/shinobi-karaoke/blob/main/INSTALAR.md#actualizar-a-una-versión-nueva'
+  'https://github.com/shinobi-karaoke/shinobi-karaoke/blob/main/INSTALAR.md#actualizar-a-una-versión-nueva'
 
 /** `pa.actualizaciones` (`ux/01` · Feature 3). */
 export const PA_ACTUALIZACIONES =

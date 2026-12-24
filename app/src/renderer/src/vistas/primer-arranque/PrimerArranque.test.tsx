@@ -362,7 +362,7 @@ describe('B6 / B6b: equipo no compatible', () => {
     expect(screen.queryByRole('button', { name: /Preparar/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Pedir soporte para mi equipo/ }))
     expect(api.abrirEnlace).toHaveBeenCalledWith(
-      'https://github.com/Gomonsoft/shinobi-karaoke/issues'
+      'https://github.com/shinobi-karaoke/shinobi-karaoke/issues'
     )
     fireEvent.click(screen.getByRole('button', { name: 'Copiar detalles' }))
     await waitFor(() => expect(api.copiar).toHaveBeenCalled())

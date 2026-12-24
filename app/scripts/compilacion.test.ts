@@ -137,7 +137,7 @@ describe('decidir (tabla del ADR 0020 §1)', () => {
 })
 
 describe('consultarCanal', () => {
-  const repo = 'Gomonsoft/shinobi-karaoke-builds'
+  const repo = 'shinobi-karaoke/shinobi-karaoke-builds'
   const consultas: string[] = []
   const con =
     (codigos: Record<string, number | Error>) =>

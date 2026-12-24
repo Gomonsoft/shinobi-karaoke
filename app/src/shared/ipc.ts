@@ -765,7 +765,7 @@ export const textoLegalSchema = z.enum(TEXTOS_LEGALES)
 
 /** Lista blanca: host exacto y, si se indica, prefijo de ruta. Solo `https:`. */
 export const ENLACES_PERMITIDOS: readonly { host: string; prefijoRuta: string }[] = [
-  { host: 'github.com', prefijoRuta: '/Gomonsoft/shinobi-karaoke' },
+  { host: 'github.com', prefijoRuta: '/shinobi-karaoke/shinobi-karaoke' },
   { host: 'lrclib.net', prefijoRuta: '/' },
   // "Actualizar macOS en el Mac" (Apple, en español, comprobada el 2026-11-04); solo esa ruta (B6b, 0037).
   { host: 'support.apple.com', prefijoRuta: '/es-es/108382' }

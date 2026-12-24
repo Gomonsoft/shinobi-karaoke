@@ -98,7 +98,9 @@ describe('AcercaDe', () => {
     const sistema = instalar()
     render(<AcercaDe />)
     fireEvent.click(screen.getByRole('button', { name: 'Web del proyecto' }))
-    expect(sistema.abrirEnlace).toHaveBeenCalledWith('https://github.com/Gomonsoft/shinobi-karaoke')
+    expect(sistema.abrirEnlace).toHaveBeenCalledWith(
+      'https://github.com/shinobi-karaoke/shinobi-karaoke'
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Abrir carpeta de datos' }))
     expect(sistema.abrirCarpetaDatos).toHaveBeenCalled()
   })

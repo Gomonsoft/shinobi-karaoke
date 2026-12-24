@@ -172,7 +172,6 @@ describe('workflow de empaquetado y publicación', () => {
       probar.strategy?.matrix.include.map(({ os, forma, informativa }) => [os, forma, informativa])
     ).toEqual([
       ['windows-2025', 'NSIS', false],
-      ['macos-latest', 'DMG', false],
       ['macos-15', 'DMG', false],
       ['ubuntu-24.04', '.deb', false],
       ['ubuntu-26.04', '.deb', true],
@@ -327,16 +326,16 @@ describe.skipIf(!hayJq)('publicar: composición de la parte 2 con un body de eje
 
   const cuerpoGitHub = [
     "## What's Changed",
-    '* Corrige el barrido by @Gomonsoft in https://github.com/Gomonsoft/shinobi-karaoke/pull/58',
+    '* Corrige el barrido by @Gomonsoft in https://github.com/shinobi-karaoke/shinobi-karaoke/pull/58',
     '',
     '## New Contributors',
-    '* @nueva made their first contribution in https://github.com/Gomonsoft/shinobi-karaoke/pull/59',
+    '* @nueva made their first contribution in https://github.com/shinobi-karaoke/shinobi-karaoke/pull/59',
     '',
-    '**Full Changelog**: https://github.com/Gomonsoft/shinobi-karaoke/compare/v0.2.0-alpha.1...v0.2.0-alpha.2',
+    '**Full Changelog**: https://github.com/shinobi-karaoke/shinobi-karaoke/compare/v0.2.0-alpha.1...v0.2.0-alpha.2',
     ''
   ].join('\n')
   const soloEnlace =
-    '**Full Changelog**: https://github.com/Gomonsoft/shinobi-karaoke/compare/v0.2.0-alpha.1...v0.2.0-alpha.2\n'
+    '**Full Changelog**: https://github.com/shinobi-karaoke/shinobi-karaoke/compare/v0.2.0-alpha.1...v0.2.0-alpha.2\n'
   const publicadas = JSON.stringify([
     { tagName: 'v0.2.0-alpha.1', publishedAt: '2026-11-01T10:00:00Z' },
     { tagName: 'v0.2.0-alpha.0', publishedAt: '2026-10-01T10:00:00Z' }
@@ -372,7 +371,7 @@ describe.skipIf(!hayJq)('publicar: composición de la parte 2 con un body de eje
         ...process.env,
         PATH: `${bin}${delimiter}${process.env.PATH}`,
         ETIQUETA: 'v0.2.0-alpha.2',
-        GH_REPO: 'Gomonsoft/shinobi-karaoke',
+        GH_REPO: 'shinobi-karaoke/shinobi-karaoke',
         STUB_RELEASES: join(raiz, 'releases.json'),
         STUB_BODY: join(raiz, 'cuerpo.md')
       }
@@ -391,12 +390,12 @@ describe.skipIf(!hayJq)('publicar: composición de la parte 2 con un body de eje
         '',
         '## Qué cambió',
         '',
-        '* Corrige el barrido by @Gomonsoft in https://github.com/Gomonsoft/shinobi-karaoke/pull/58',
+        '* Corrige el barrido by @Gomonsoft in https://github.com/shinobi-karaoke/shinobi-karaoke/pull/58',
         '',
         '### Personas que colaboran por primera vez',
-        '* @nueva made their first contribution in https://github.com/Gomonsoft/shinobi-karaoke/pull/59',
+        '* @nueva made their first contribution in https://github.com/shinobi-karaoke/shinobi-karaoke/pull/59',
         '',
-        '**Todos los cambios:** [v0.2.0-alpha.1…v0.2.0-alpha.2](https://github.com/Gomonsoft/shinobi-karaoke/compare/v0.2.0-alpha.1...v0.2.0-alpha.2)',
+        '**Todos los cambios:** [v0.2.0-alpha.1…v0.2.0-alpha.2](https://github.com/shinobi-karaoke/shinobi-karaoke/compare/v0.2.0-alpha.1...v0.2.0-alpha.2)',
         '',
         '**Compilación:** `0.2.0-alpha.2-7`.',
         ''
