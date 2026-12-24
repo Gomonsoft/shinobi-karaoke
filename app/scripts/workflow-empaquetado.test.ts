@@ -41,7 +41,7 @@ const textoFlujo = readFileSync(
   'utf8'
 )
 const flujo = parse(textoFlujo) as {
-  on: { workflow_dispatch: unknown; push: { tags: string[] }; schedule: { cron: string }[] }
+  on: { workflow_dispatch: unknown; push: { tags: string[] } }
   permissions: Record<string, string>
   concurrency: Record<string, unknown>
   jobs: Record<string, Trabajo>
@@ -52,12 +52,11 @@ const checkouts = (t: Trabajo): Paso[] =>
 const SHA_SALIDA = '${{ needs.comprobar-version.outputs.sha }}'
 
 describe('workflow de empaquetado y publicación', () => {
-  it('se dispara a mano, con etiquetas v* o por la noche y solo publicar escribe en este repositorio', () => {
-    expect(Object.keys(flujo.on).sort()).toEqual(['push', 'schedule', 'workflow_dispatch'])
+  it('se dispara a mano o con etiquetas v*, sin programación, y solo publicar escribe en este repositorio', () => {
+    expect(Object.keys(flujo.on).sort()).toEqual(['push', 'workflow_dispatch'])
     // Sin `inputs`: no está documentado que se lean del archivo de la rama (ADR 0020, fase 10).
     expect(flujo.on.workflow_dispatch).toBeNull()
     expect(flujo.on.push).toEqual({ tags: ['v*'] })
-    expect(flujo.on.schedule).toEqual([{ cron: '23 4 * * *' }])
     expect(flujo.permissions).toEqual({ contents: 'read' })
     expect(flujo.concurrency).toEqual({
       group: 'empaquetado-${{ github.ref }}',
@@ -125,7 +124,7 @@ describe('workflow de empaquetado y publicación', () => {
     expect(construir.strategy?.['fail-fast']).toBe(false)
     expect(construir.strategy?.matrix.include.map(({ os }) => os)).toEqual([
       'windows-2025',
-      'macos-26',
+      'macos-latest',
       'ubuntu-24.04'
     ])
     expect(checkouts(construir)[0]!.with).toEqual({ ref: SHA_SALIDA })
@@ -173,7 +172,7 @@ describe('workflow de empaquetado y publicación', () => {
       probar.strategy?.matrix.include.map(({ os, forma, informativa }) => [os, forma, informativa])
     ).toEqual([
       ['windows-2025', 'NSIS', false],
-      ['macos-26', 'DMG', false],
+      ['macos-latest', 'DMG', false],
       ['macos-15', 'DMG', false],
       ['ubuntu-24.04', '.deb', false],
       ['ubuntu-26.04', '.deb', true],

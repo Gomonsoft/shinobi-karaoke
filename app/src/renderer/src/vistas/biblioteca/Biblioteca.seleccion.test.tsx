@@ -428,7 +428,10 @@ describe('«Aplicar tema» (B9–B11)', () => {
     expect(
       await within(d).findByText(/Mientras confirmabas cambió qué canciones usan este tema/)
     ).toBeInTheDocument()
-    expect(within(d).getByRole('button', { name: 'Aplicar a 1 canción' })).toHaveFocus()
+    // El foco llega en un efecto posterior al texto: se espera por él.
+    await waitFor(() =>
+      expect(within(d).getByRole('button', { name: 'Aplicar a 1 canción' })).toHaveFocus()
+    )
     expect(within(d).queryByText('Tema q2 — Queen')).toBeNull()
   })
 

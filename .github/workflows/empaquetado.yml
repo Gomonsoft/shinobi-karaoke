@@ -6,9 +6,6 @@ on:
   # Publicación de una versión.
   push:
     tags: ["v*"]
-  # Nocturna (UTC): compila la cabeza de develop si el canal está configurado y no la tiene ya.
-  schedule:
-    - cron: "23 4 * * *"
 
 permissions:
   contents: read
@@ -132,13 +129,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # macos-latest y no macos-26: es la misma imagen, pero macos-26 se quedaba sin máquina
+        # (ADR 0013, revisión del 2026-12-24).
         include:
           - os: windows-2025
             so: windows
             carpeta: release/win-unpacked
             bin: release/win-unpacked/Shinobi Karaoke.exe
             archivos: Shinobi-Karaoke-Windows-x64.exe
-          - os: macos-26
+          - os: macos-latest
             so: macos
             carpeta: release/mac-arm64/Shinobi Karaoke.app
             bin: release/mac-arm64/Shinobi Karaoke.app/Contents/MacOS/Shinobi Karaoke
@@ -267,7 +266,7 @@ jobs:
             forma: NSIS
             archivo: Shinobi-Karaoke-Windows-x64.exe
             informativa: false
-          - os: macos-26
+          - os: macos-latest
             so: macos
             forma: DMG
             archivo: Shinobi-Karaoke-Mac-chip-Apple.dmg
