@@ -7,6 +7,8 @@ import {
   MINIMO_ANIMADO_MS,
   PANTALLA_PREDETERMINADA,
   RETIRADA_MS,
+  ZONA_ANTICIPACION_MS,
+  ZONA_OPACIDAD_ANUNCIADA,
   ZONA_OPACIDAD_INACTIVA,
   pasadasEfectivas,
   type Pantalla
@@ -43,6 +45,18 @@ export interface LineaEnPantalla extends LineaRender {
   avance: number
   /** Factor de opacidad 1→0 de la retirada a los 2 s (1 si no aplica). */
   retirada: number
+  /** Solo en zonas: el nivel propio de la línea y el de su insignia. */
+  enfasis?: EnfasisLinea
+}
+
+/** Niveles propios de una línea dentro de su zona (propuesta 040), 0–1. */
+export interface EnfasisLinea {
+  /** Sustituye a `opacidadZona` para esta línea. */
+  opacidad: number
+  /** Opacidad de su insignia. */
+  insignia: number
+  /** Relleno de su insignia: 0 solo borde, 1 llena. */
+  relleno: number
 }
 
 export interface CambioEnCurso {
@@ -69,8 +83,8 @@ export interface FotogramaLetra {
   /** Ids visibles en orden: la vista solo vuelve a renderizar React cuando cambia. */
   claveLineas: string
   /**
-   * Solo en zonas (`subidaAlSalir`): 1 mientras suena una línea de la zona y 0,55 si no, con el cambio
-   * lineal en D (ADR 0029 §4 bis). Ausente fuera de las zonas.
+   * Solo en zonas (`subidaAlSalir`): opacidad de su línea principal, 1 si suena, 0,65 si se anuncia y
+   * 0,35 en espera (ADR 0029 §4 bis, propuesta 040). Ausente fuera de las zonas.
    */
   opacidadZona?: number
 }
@@ -399,6 +413,9 @@ export function fotogramaEn(
       ? 1
       : Math.min(1, Math.max(0, (t - (primera.inicio_ms - 4000)) / indice.aparicionMs))
 
+  const niveles = subida ? nivelesDeZona(indice.cambioMs, t, lineas, fines, previaPos) : null
+  if (niveles) for (const linea of salida) linea.enfasis = niveles.de(linea.id)
+
   return {
     titulo: null,
     lineas: salida,
@@ -421,25 +438,57 @@ export function fotogramaEn(
       : null,
     siguiente: sigLinea ? dibujar(sigLinea, 0, () => 0) : null,
     claveLineas: salida.map((l) => l.id).join(','),
-    ...(subida && { opacidadZona: opacidadDeZona(indice.cambioMs, t, previa, fin) })
+    ...(subida && { opacidadZona: niveles!.zona })
   }
 }
 
-/** Opacidad de una zona (ADR 0029 §4 bis): 1 suena una línea suya, 0,55 si no; lineal en `D`, instantánea con 0. */
-function opacidadDeZona(
+const EN_ESPERA: EnfasisLinea = {
+  opacidad: ZONA_OPACIDAD_INACTIVA,
+  insignia: ZONA_OPACIDAD_INACTIVA,
+  relleno: 0
+}
+
+/**
+ * Opacidades de una zona (ADR 0029 §4 bis y propuesta 040): solo la línea que suena está al 100 %; las
+ * demás, también la siguiente de una zona que suena, esperan a `ZONA_OPACIDAD_INACTIVA`. La que entra en los
+ * próximos `ZONA_ANTICIPACION_MS` se anuncia cuando ya ocupa el sitio principal: sube a
+ * `ZONA_OPACIDAD_ANUNCIADA` y su insignia se enciende y se rellena. Todo cambia lineal en `D` (al instante
+ * con 0) y sin saltos. `zona` es el nivel de la línea principal.
+ */
+function nivelesDeZona(
   cambioMs: number,
   t: number,
-  previa: LineaConInicio | undefined,
-  fin: number
-): number {
-  const baja = ZONA_OPACIDAD_INACTIVA
-  if (!previa) return baja
-  if (t < fin) {
-    const sube = cambioMs === 0 ? 1 : progreso(t, previa.inicio_ms, previa.inicio_ms + cambioMs)
-    return baja + (1 - baja) * sube
+  lineas: readonly LineaConInicio[],
+  fines: readonly number[],
+  previaPos: number
+): { zona: number; de: (id: string) => EnfasisLinea } {
+  const rampa = (desde: number) =>
+    cambioMs === 0 ? (t >= desde ? 1 : 0) : progreso(t, desde, desde + cambioMs)
+  const mezcla = (a: number, b: number, x: number) => a + (b - a) * x
+  const suena = previaPos >= 0 && t < fines[previaPos]!
+  // La línea principal: la que suena o, en un hueco, la próxima. La saliente es la anterior a ella.
+  const pos = suena ? previaPos : previaPos + 1
+  const principal = lineas[pos]
+  const saliente = lineas[pos - 1]
+  const finAnterior = pos > 0 ? fines[pos - 1]! : -Infinity
+  const propios = new Map<string, EnfasisLinea>()
+  if (principal) {
+    const anuncio = rampa(Math.max(principal.inicio_ms - ZONA_ANTICIPACION_MS, finAnterior))
+    const subida = suena ? rampa(principal.inicio_ms) : 0
+    propios.set(principal.id, {
+      opacidad: mezcla(mezcla(ZONA_OPACIDAD_INACTIVA, ZONA_OPACIDAD_ANUNCIADA, anuncio), 1, subida),
+      insignia: mezcla(mezcla(ZONA_OPACIDAD_INACTIVA, 1, anuncio), 1, subida),
+      relleno: Math.max(anuncio, subida)
+    })
   }
-  const cae = cambioMs === 0 ? 1 : progreso(t, fin, fin + cambioMs)
-  return 1 - (1 - baja) * cae
+  if (saliente) {
+    const nivel = mezcla(1, ZONA_OPACIDAD_INACTIVA, rampa(finAnterior))
+    propios.set(saliente.id, { opacidad: nivel, insignia: nivel, relleno: 1 })
+  }
+  return {
+    zona: (principal && propios.get(principal.id)?.opacidad) ?? ZONA_OPACIDAD_INACTIVA,
+    de: (id) => propios.get(id) ?? EN_ESPERA
+  }
 }
 
 export function fotogramaEstatico(
@@ -482,7 +531,10 @@ export function fotogramaEstatico(
       desde: puesto,
       hacia: puesto,
       avance: 1,
-      retirada: 1
+      retirada: 1,
+      ...(zona && {
+        enfasis: zona.activa && puesto === 0 ? { opacidad: 1, insignia: 1, relleno: 1 } : EN_ESPERA
+      })
     })
   }
   return {

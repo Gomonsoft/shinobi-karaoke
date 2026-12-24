@@ -5,6 +5,8 @@ import { dirname, isAbsolute, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { Transform } from 'node:stream'
 import {
+  rutasDeAudio,
+  type Audio,
   CODIGOS_ERROR,
   VERSION_ESQUEMA_CANCION,
   claveTexto,
@@ -134,11 +136,13 @@ async function leerExtra(
 const declarado = (c: CancionManifiesto, nombre: ArchivoCancion) =>
   c.archivos.find((a) => a.ruta === rutaEnPaquete(c.id, nombre))
 const bytesDe = (c: CancionManifiesto): number => c.archivos.reduce((t, a) => t + a.bytes, 0)
+/** Ruta (en la canción) con la que el paquete trae un audio, en el formato que sea. */
+const audioDeclarado = (c: CancionManifiesto, audio: Audio): string | null =>
+  rutasDeAudio(audio).find((r) => declarado(c, r) !== undefined) ?? null
 const tienePistas = (c: CancionManifiesto): boolean =>
-  declarado(c, 'pistas/voz.flac') !== undefined &&
-  declarado(c, 'pistas/instrumental.flac') !== undefined
+  audioDeclarado(c, 'voz') !== null && audioDeclarado(c, 'instrumental') !== null
 const tieneAudio = (c: CancionManifiesto): boolean =>
-  declarado(c, 'fuente/mezcla.flac') !== undefined || tienePistas(c)
+  audioDeclarado(c, 'mezcla') !== null || tienePistas(c)
 
 // ---------------------------------------------------------------------------------------------
 // Leer (paso 1 del diálogo)
@@ -588,10 +592,8 @@ async function importarCancion(
   const { cm } = a
   const idFinal = a.modo === 'conservar' ? (p.uuid ?? randomUUID)() : cm.id
   const d = {
-    mezcla: declarado(cm, 'fuente/mezcla.flac') !== undefined,
-    pistas:
-      declarado(cm, 'pistas/voz.flac') !== undefined &&
-      declarado(cm, 'pistas/instrumental.flac') !== undefined,
+    mezcla: audioDeclarado(cm, 'mezcla') !== null,
+    pistas: tienePistas(cm),
     miniatura: declarado(cm, 'fuente/miniatura.jpg') !== undefined
   }
   let c = aparienciaImportada(a.cancion!, {
@@ -626,6 +628,12 @@ async function importarCancion(
       )
     }
     c = comoBorradorSinAudio(c, d)
+    // Las rutas son las de los archivos extraídos, no las que diga `cancion.json`.
+    c.fuente.mezcla = audioDeclarado(cm, 'mezcla') ?? c.fuente.mezcla
+    if (c.pistas) {
+      c.pistas.voz = audioDeclarado(cm, 'voz') ?? c.pistas.voz
+      c.pistas.instrumental = audioDeclarado(cm, 'instrumental') ?? c.pistas.instrumental
+    }
     c.id = idFinal
     if (a.modo === 'conservar') c.metadatos.titulo = `${c.metadatos.titulo} (importada)`
     const valida = migrarCancion(c)

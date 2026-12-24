@@ -21,17 +21,19 @@ jobs:
   app:
     name: app (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # Los tres SO en cada PR. Al entrar en develop o main, solo Linux: ese código ya pasó el PR.
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["windows-latest","macos-latest","ubuntu-latest"]') }}
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: app/.nvmrc
           cache: npm
@@ -39,7 +41,7 @@ jobs:
 
       # uv + dependencias del worker: sin esto los tests de integración con el worker
       # real (worker.test.ts, gestor.integracion.test.ts) se omiten.
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -52,19 +54,12 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      # Prettier, ESLint y tsc como contraste de Bun (ADR 0031): ya coincidieron en los tres SO, así
+      # que basta con Linux.
+      - run: npm run calidad:referencia
+        if: runner.os == 'Linux'
       - run: npm audit --omit=dev --audit-level=high
       - run: npm test -- --reporter=verbose
-
-      # E2E de Playwright (_electron): al menos en Linux, con pantalla virtual.
-      - name: Permitir el sandbox de Electron (Ubuntu 24.04+)
-        if: runner.os == 'Linux'
-        working-directory: .
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: E2E (Playwright, xvfb)
-        if: runner.os == 'Linux'
-        # Las ventanas Electron comparten el puntero de Xvfb: aislar las pruebas evita
-        # que la interacción de una detenga la cuenta atrás del reproductor en otra.
-        run: xvfb-run --auto-servernum -s "-screen 0 3840x2160x24" npm run test:e2e -- --workers=1
 
       # Solo la spec de captura (0246): 3840×2160 es mayor que el área de trabajo del runner de Windows,
       # que es donde se vio el recorte de 0244. No se ejecuta la suite E2E completa: lanzar muchos
@@ -76,20 +71,65 @@ jobs:
         if: runner.os == 'Windows'
         run: npx playwright test e2e/exportacion-captura.spec.ts --workers=1
 
-  worker:
-    name: worker (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+  # Suite E2E completa, solo en Linux y repartida por archivos entre tres máquinas. `--workers=1`: las
+  # ventanas de Electron comparten el puntero de Xvfb, y la interacción de una prueba detendría la
+  # cuenta atrás del reproductor en otra.
+  e2e:
+    name: e2e (${{ matrix.parte }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        parte: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: worker/uv.lock
+      - name: Dependencias del worker (uv sync --locked)
+        working-directory: worker
+        run: uv sync --locked
+      - run: npm ci
+      - name: Permitir el sandbox de Electron (Ubuntu 24.04+)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: E2E (Playwright, xvfb)
+        run: xvfb-run --auto-servernum -s "-screen 0 3840x2160x24" npm run test:e2e -- --workers=1 --shard=${{ matrix.parte }}/3
+      - name: Guardar las trazas de lo que falló
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-fallos-${{ matrix.parte }}
+          path: app/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  worker:
+    name: worker (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Los tres SO en cada PR. Al entrar en develop o main, solo Linux: ese código ya pasó el PR.
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["windows-latest","macos-latest","ubuntu-latest"]') }}
     defaults:
       run:
         working-directory: worker
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -109,3 +149,19 @@ jobs:
         run: |
           uv run python scripts/sin_ffmpeg.py uv run pytest tests/test_separacion_contrato.py tests/test_separar*.py -v
           uv run python -c "import importlib.util,sys; sys.exit(importlib.util.find_spec('torch') is not None)"
+
+  # Resultado único para exigirlo en las ramas protegidas: solo pasa si todo lo anterior pasó. Una
+  # cancelación, como la de un Mac que GitHub no asigna, también lo hace fallar.
+  listo:
+    name: CI listo
+    needs: [app, e2e, worker]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar que todo pasó
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Resultados: $RESULTADOS"
+          for resultado in $RESULTADOS; do test "$resultado" = success; done

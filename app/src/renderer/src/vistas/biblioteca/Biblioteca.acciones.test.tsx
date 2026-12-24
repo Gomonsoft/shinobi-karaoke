@@ -97,7 +97,7 @@ describe('filtros y búsqueda', () => {
       resumenPrueba({ id: 'y', titulo: 'Otra', artista: 'Nadie' })
     ])
     await screen.findAllByRole('article')
-    const campo = screen.getByRole('searchbox', { name: 'Buscar título, artista o álbum' })
+    const campo = screen.getByRole('searchbox', { name: 'Buscar título, artista, álbum o letra' })
     fireEvent.change(campo, { target: { value: 'CANCION' } })
     expect(titulos()).toEqual(['x'])
     fireEvent.change(campo, { target: { value: 'nandu' } })
@@ -111,7 +111,7 @@ describe('filtros y búsqueda', () => {
     fireEvent.keyDown(document, { key: 'f', ctrlKey: true })
     expect(campo).toHaveFocus()
     fireEvent.change(campo, { target: { value: 'zzz' } })
-    expect(screen.getByText('No hay canciones que coincidan con «zzz».')).toBeInTheDocument()
+    expect(await screen.findByText('No hay canciones que coincidan con «zzz».')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Borrar búsqueda' }))
     expect(campo).toHaveValue('')
     expect(titulos()).toEqual(['a', 'c'])
@@ -137,7 +137,9 @@ describe('filtros y búsqueda', () => {
       )
     ).toBeInTheDocument()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'abc' } })
-    expect(screen.getByText('No hay canciones listas que coincidan con «abc».')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No hay canciones listas que coincidan con «abc».')
+    ).toBeInTheDocument()
   })
 
   it('sin resultados con filtro Listas / Borradores: textos propios, Borrar búsqueda y Ver todas', async () => {
@@ -148,14 +150,18 @@ describe('filtros y búsqueda', () => {
     // Todas: solo «Borrar búsqueda».
     expect(screen.queryByRole('button', { name: 'Ver todas' })).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'Listas 1' }))
-    expect(screen.getByText('No hay canciones listas que coincidan con «zzz».')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No hay canciones listas que coincidan con «zzz».')
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Borrar búsqueda' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'Borradores 1' }))
-    expect(screen.getByText('No hay borradores que coincidan con «zzz».')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No hay borradores que coincidan con «zzz».')
+    ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas' }))
     expect(screen.getByRole('radio', { name: 'Todas 2' })).toBeChecked()
     expect(campo).toHaveValue('zzz')
-    expect(screen.getByText('No hay canciones que coincidan con «zzz».')).toBeInTheDocument()
+    expect(await screen.findByText('No hay canciones que coincidan con «zzz».')).toBeInTheDocument()
   })
 
   it('Borradores vacío sin texto: bib.sinborradores y sin botones', async () => {
@@ -207,7 +213,7 @@ describe('menú ⋯', () => {
       'Exportar video…',
       'Exportar paquete…',
       'Exportar la letra (.lrc)…',
-      'Aplicar tema…',
+      'Aplicar tema…Tema personalizado',
       'Volver a borrador',
       'Mostrar en la carpeta',
       'Eliminar…'
@@ -220,7 +226,7 @@ describe('menú ⋯', () => {
       'Editar datos',
       'Exportar paquete…',
       'Exportar la letra (.lrc)…',
-      'Aplicar tema…',
+      'Aplicar tema…Tema personalizado',
       'Mostrar en la carpeta',
       'Eliminar…'
     ])

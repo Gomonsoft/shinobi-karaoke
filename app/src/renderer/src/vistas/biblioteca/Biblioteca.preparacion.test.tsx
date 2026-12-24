@@ -9,6 +9,7 @@ import { publicarAvisoReanudacion } from './avisoReanudacion'
 import { Biblioteca, reiniciarFiltroDeSesion } from './Biblioteca'
 import { contarImportantes, detectarDudosas } from '@shared/dudosas'
 import { fixtures } from './fixturesApi'
+import { elegirEnMenu } from './montarConSesion'
 import { paso, resumenPrueba } from './resumenPrueba'
 
 const letraHecha = { letra: paso('completado') }
@@ -429,33 +430,35 @@ describe('«Preparar»', () => {
 describe('bandeja de pendientes', () => {
   it('F5-B7: cuenta, filtra a Borradores, se quita al pulsar otra vez y no existe con todo a 0', async () => {
     montar([revisar, elige, sinLetra, lista])
-    const grupo = await screen.findByRole('group', { name: 'Pendientes de ti:' })
-    const casillaRevisar = within(grupo).getByRole('button', { name: '1 lista para revisar' })
-    expect(within(grupo).getByRole('button', { name: '2 esperan letra' })).toBeVisible()
-    expect(within(grupo).queryByRole('button', { name: /con error/ })).toBeNull()
-    fireEvent.click(within(grupo).getByRole('button', { name: '2 esperan letra' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Pendientes de ti: 3' }))
+    expect(screen.getAllByRole('menuitemradio').map((i) => i.textContent)).toEqual([
+      '1 lista para revisar',
+      '2 esperan letra'
+    ])
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '2 esperan letra' }))
     expect(screen.getAllByRole('article')).toHaveLength(2)
     expect(screen.getByRole('radio', { name: /^Borradores/ })).toBeChecked()
-    fireEvent.click(casillaRevisar)
+    elegirEnMenu(/^2 esperan letra/, '1 lista para revisar')
     expect(screen.getAllByRole('article')).toHaveLength(1)
-    fireEvent.click(casillaRevisar)
+    fireEvent.click(screen.getByRole('button', { name: '1 lista para revisar' }))
+    const elegida = screen.getByRole('menuitemradio', { name: '1 lista para revisar' })
+    expect(elegida).toBeChecked()
+    fireEvent.click(elegida)
     expect(screen.getAllByRole('article')).toHaveLength(3)
   })
 
   it('sin pendientes, la fila no existe', async () => {
     montar([lista])
     await screen.findAllByRole('article')
-    expect(screen.queryByRole('group', { name: 'Pendientes de ti:' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Pendientes de ti/ })).toBeNull()
   })
 
   it('elegir otro filtro de estado quita la casilla', async () => {
     montar([revisar, elige, lista])
-    fireEvent.click(await screen.findByRole('button', { name: '1 lista para revisar' }))
+    await screen.findAllByRole('article')
+    elegirEnMenu(/^Pendientes de ti/, '1 lista para revisar')
     fireEvent.click(screen.getByRole('radio', { name: /^Todas/ }))
-    expect(screen.getByRole('button', { name: '1 lista para revisar' })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    )
+    expect(screen.getByRole('button', { name: 'Pendientes de ti: 2' })).toBeInTheDocument()
     expect(screen.getAllByRole('article')).toHaveLength(3)
   })
 

@@ -6,7 +6,7 @@ import { crearTemporal } from './temporales'
 /**
  * Arrastre de regiones entre carriles con el ratón (0.2.3, I-1 · B1). Hasta ahora ninguna prueba arrastraba: las
  * de reparto asignan con teclado o con la fila «Canta». Sobre la semilla de reparto y la de voces a la vez:
- * de un cantante a otro, a Todos, a Coro, a la franja «Suelta aquí para un cantante nuevo» y con Ctrl + Z.
+ * de un cantante a otro, a Todos, a Coro, soltando por debajo del último carril (no crea cantantes, 041) y con Ctrl + Z.
  * Tras cada gesto el editor sigue vivo (el árbol de React no se desmonta) y `app.log` no registra errores.
  */
 const REPARTO = 'Reparto: dúo con coros'
@@ -27,7 +27,7 @@ async function arrastrar(v: Page, region: Locator, destino: string): Promise<voi
   await v.mouse.move(o.x, o.y)
   await v.mouse.down()
   await v.mouse.move(o.x, o.y + 12, { steps: 3 })
-  // Las franjas virtuales (Todos en un dúo, cantante nuevo) existen solo mientras se arrastra.
+  // Las franjas virtuales (Todos en un dúo, Coro sin líneas) existen solo mientras se arrastra.
   const objetivo = carril(v, destino)
   await expect(objetivo).toBeVisible()
   const d = await centro(objetivo)
@@ -60,7 +60,7 @@ async function conCancion(
   }
 }
 
-test('dúo con coros: de un cantante a otro, a Todos, a Coro y a un cantante nuevo, con deshacer', async () => {
+test('dúo con coros: de un cantante a otro, a Todos y a Coro, con deshacer; fuera no crea cantantes', async () => {
   await conCancion(REPARTO, { reparto: true }, async (v) => {
     const total = () => v.locator('#zona-linea-tiempo [data-foco-editor="region"]').count()
     const n = await total()
@@ -85,21 +85,24 @@ test('dúo con coros: de un cantante a otro, a Todos, a Coro y a un cantante nue
     await v.keyboard.press('Control+z')
     await expect(v.locator(`[aria-label="${nombre}"]`)).toHaveAttribute('data-parte', 'c1')
 
-    // Franja «Suelta aquí para un cantante nuevo»: crea el cantante 3 con esa línea; deshacer lo quita.
-    await arrastrar(v, regiones(v, 'c1').first(), 'nuevo')
-    await expect(carril(v, 'c3')).toBeVisible()
-    await expect(regiones(v, 'c3')).toHaveCount(1)
+    // Bajo el último carril no hay destino: nada cambia y no nace ningún cantante.
+    const region = regiones(v, 'c1').first()
+    const o = await centro(region)
+    const ultimo = (await carril(v, 'coro').boundingBox())!
+    await v.mouse.move(o.x, o.y)
+    await v.mouse.down()
+    await v.mouse.move(o.x, ultimo.y + ultimo.height + 12, { steps: 8 })
+    await v.mouse.up()
     await vivo(v)
-    await v.keyboard.press('Control+z')
     await expect(carril(v, 'c3')).toHaveCount(0)
-    await expect(regiones(v, 'c1').first()).toBeVisible()
+    await expect(v.locator(`[aria-label="${nombre}"]`)).toHaveAttribute('data-parte', 'c1')
     expect(await total()).toBe(n)
   })
 })
 
 test('voces a la vez: los mismos gestos no vacían el editor', async () => {
   await conCancion(VOCES, { voces: true }, async (v) => {
-    for (const destino of ['c2', 'coro', 'nuevo']) {
+    for (const destino of ['c2', 'coro']) {
       const origen = regiones(v, 'c1').first()
       await expect(origen).toBeVisible()
       await arrastrar(v, origen, destino)
@@ -110,7 +113,7 @@ test('voces a la vez: los mismos gestos no vacían el editor', async () => {
   })
 })
 
-test('ventana grande y «Ver canción completa»: la franja «cantante nuevo» aparece al arrastrar', async () => {
+test('ventana grande y «Ver canción completa»: arrastrar no ofrece crear un cantante', async () => {
   await conCancion(REPARTO, { reparto: true }, async (v, app) => {
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]!.setContentSize(1713, 1336)
@@ -123,7 +126,8 @@ test('ventana grande y «Ver canción completa»: la franja «cantante nuevo» a
     await v.mouse.down()
     await v.mouse.move(o.x, o.y + 12, { steps: 3 })
     await v.mouse.move(o.x, o.y + 40, { steps: 3 })
-    await expect(carril(v, 'nuevo')).toBeVisible()
+    await expect(v.locator('#zona-linea-tiempo [data-destino]')).toHaveCount(1)
+    await expect(carril(v, 'c3')).toHaveCount(0)
     await v.keyboard.press('Escape')
     await v.mouse.up()
     await vivo(v)

@@ -25,7 +25,13 @@ export const PARAMETROS_SILENCIOS = {
   /** Ráfagas de voz más cortas se tratan como silencio (clics, restos). */
   vozMinimaMs: 50,
   /** fin = último bloque con voz + margen (cola, reverberación). */
-  margenColaMs: 100
+  margenColaMs: 100,
+  /** Una pausa así o más larga cierra la línea; una más corta se salta si después vuelve la voz (propuesta 043). */
+  pausaInteriorMaxMs: 2000,
+  /** Menos voz que esto tras una pausa es una respiración o un resto: no alarga la línea. */
+  tramoMinimoMs: 300,
+  /** La voz que empieza así de cerca del elemento siguiente es su entrada adelantada, no de esta línea. */
+  guardaSiguienteMs: 250
 } as const
 
 export type ParametrosSilencios = { -readonly [K in keyof typeof PARAMETROS_SILENCIOS]: number }
@@ -110,6 +116,8 @@ export interface CambioSilencio {
   eraFijado: boolean
   /** Hasta el siguiente elemento con inicio; null en la última línea. */
   huecoMs: number | null
+  /** El fin pasó por encima de una pausa interior (conviene escucharla). */
+  trasPausa: boolean
 }
 
 export interface PropuestaSilencios {
@@ -148,24 +156,40 @@ export interface OpcionesAjuste {
   origenFin?: 'silencios' | 'preparacion'
 }
 
-/** Fin de la voz previa al primer silencio de la ventana [a, b) (tiempo de audio), o null. */
+/**
+ * Fin de la voz de una línea en su ventana [a, b) (tiempo de audio), o null si no hay un silencio que la
+ * cierre (ADR 0018 §6.1, revisión de la propuesta 043). La voz se agrupa en tramos separados por silencios
+ * de al menos `silencioMinimoMs`; una pausa interior corta se salta si después vuelve voz de verdad.
+ */
 function buscarFinVoz(
   intervalos: readonly [number, number][],
   a: number,
   b: number,
-  silencioMinimoMs: number
-): number | null {
-  let k = intervalos.findIndex(([, fin]) => fin > a)
-  if (k === -1 || intervalos[k]![0] >= b) return null
-  for (; k < intervalos.length; k++) {
-    const finVoz = intervalos[k]![1]
-    if (finVoz >= b) return null
-    const siguiente = intervalos[k + 1]
-    const finSilencio = siguiente ? Math.min(siguiente[0], b) : b
-    if (finSilencio - finVoz >= silencioMinimoMs) return finVoz
-    if (!siguiente || siguiente[0] >= b) return null
+  p: ParametrosSilencios
+): { finMs: number; trasPausa: boolean } | null {
+  const tramos: { ini: number; fin: number; voz: number }[] = []
+  for (const [ini, fin] of intervalos) {
+    if (fin <= a || ini >= b) continue
+    const ultimo = tramos.at(-1)
+    if (ultimo && ini - ultimo.fin < p.silencioMinimoMs) {
+      ultimo.fin = fin
+      ultimo.voz += fin - ini
+    } else tramos.push({ ini, fin, voz: fin - ini })
   }
-  return null
+  if (tramos.length === 0) return null
+  let k = 0
+  for (; k + 1 < tramos.length; k++) {
+    const siguiente = tramos[k + 1]!
+    if (
+      siguiente.ini - tramos[k]!.fin >= p.pausaInteriorMaxMs ||
+      siguiente.voz < p.tramoMinimoMs ||
+      siguiente.ini >= b - p.guardaSiguienteMs
+    )
+      break
+  }
+  const finMs = tramos[k]!.fin
+  const finSilencio = tramos[k + 1]?.ini ?? b
+  return finSilencio - finMs >= p.silencioMinimoMs ? { finMs, trasPausa: k > 0 } : null
 }
 
 function hayVoz(intervalos: readonly [number, number][], a: number, b: number): boolean {
@@ -204,14 +228,14 @@ export function proponerAjusteSilencios(
 
     const a = inicio + offset
     const b = limiteLetra + offset
-    const finVoz = buscarFinVoz(voz.intervalos, a, b, p.silencioMinimoMs)
-    if (finVoz === null) {
+    const hallado = buscarFinVoz(voz.intervalos, a, b, p)
+    if (hallado === null) {
       if (!hayVoz(voz.intervalos, a, b)) sinVoz.push(el.id)
       return
     }
     const fin = Math.max(
       inicio + 1,
-      Math.min(Math.round(finVoz + p.margenColaMs - offset), limiteLetra)
+      Math.min(Math.round(hallado.finMs + p.margenColaMs - offset), limiteLetra)
     )
     if (fin > limiteLetra) return
     const huecoMs = siguiente ? limiteLetra - fin : null
@@ -220,7 +244,14 @@ export function proponerAjusteSilencios(
     if (fin === finEfectivo(letra, el.id, duracionMs)) return
     const eraFijado = el.fin_ms !== null
     if (eraFijado) finesFijadosCambiados++
-    cambios.push({ id: el.id, finAntes: el.fin_ms, finDespues: fin, eraFijado, huecoMs })
+    cambios.push({
+      id: el.id,
+      finAntes: el.fin_ms,
+      finDespues: fin,
+      eraFijado,
+      huecoMs,
+      trasPausa: hallado.trasPausa
+    })
     lineas[i] = { ...sinPalabras(el), fin_ms: fin, origen_fin: origenFin }
   })
 

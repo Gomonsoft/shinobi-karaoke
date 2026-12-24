@@ -49,7 +49,9 @@ test('en un solape cada línea que suena está al 100 % y con el color exacto de
       const medidas = await v.evaluate(() =>
         Array.from(document.querySelectorAll<HTMLElement>('[data-linea]')).map((nodo) => {
           let efectiva = 1
-          for (let n: HTMLElement | null = nodo; n; n = n.parentElement) {
+          // Con insignia la opacidad va en el texto, no en el nodo de la línea (propuesta 040).
+          const texto = nodo.querySelector<HTMLElement>('[data-texto]') ?? nodo
+          for (let n: HTMLElement | null = texto; n; n = n.parentElement) {
             efectiva *= parseFloat(getComputedStyle(n).opacity)
           }
           const resaltado = nodo.querySelector<HTMLElement>('[data-barrido] > span[aria-hidden]')
@@ -156,13 +158,14 @@ test('el video exportado en el solape tiene los mismos colores exactos que la pa
       }
     }, idSemilla(52))
     expect(e.resultado).toBe('completada')
-    // 5,2 s (oro y cian a la vez; el coro espera al 55 %) y 8,0 s (oro, cian y naranja).
+    // 5,2 s (oro y cian a la vez; el coro espera atenuado) y 8,0 s (oro, cian y naranja).
     const m = sondear(join(salida, e.archivo!), [125, 192])
     console.log(`VOCES-VIDEO ${JSON.stringify(m)}`)
     const [a, b] = [m['125']!, m['192']!]
     expect(a[0]).toBeGreaterThan(300)
     expect(a[1]).toBeGreaterThan(300)
-    expect(a[2]).toBe(0)
+    // Sin coro sonando no hay naranja; se tolera algún píxel suelto de la compresión (sonando da ~200).
+    expect(a[2]).toBeLessThan(10)
     expect(b[0]).toBeGreaterThan(300)
     expect(b[1]).toBeGreaterThan(300)
     expect(b[2]).toBeGreaterThan(30)

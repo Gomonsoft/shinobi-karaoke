@@ -5,7 +5,6 @@ import type { EstadoPicos, LecturaPicos, PeticionPicos } from '../../shared/ipc'
 import type { ejecutar } from '../trabajos/worker'
 import { conPicos, leerNivelBase, leerVentana, type NivelBase } from './formato'
 
-const VOZ = 'pistas/voz.flac'
 const ID_SEGURO = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 const ARCHIVO_PICOS = /^\.picos-voz-v\d+-[a-f0-9]{64}(?:\.[a-f0-9-]{36}\.tmp|\.bin)$/
 
@@ -24,7 +23,8 @@ interface Trabajo {
 
 interface DependenciasPicos {
   dirBiblioteca: string
-  tieneVoz(id: string): boolean
+  /** Ruta de la voz relativa a la carpeta de la canción; `null` si no está separada. */
+  rutaVoz(id: string): string | null
   ejecutar: typeof ejecutar
   /** Los picos de la canción acaban de quedar listos (letras:encaje, preparación…). */
   alListos?(id: string): void
@@ -48,10 +48,12 @@ export class ServicioPicos {
   }
 
   private async voz(id: string): Promise<Voz | null> {
-    if (this.bloqueado(id) || !ID_SEGURO.test(id) || !this.deps.tieneVoz(id)) return null
+    if (this.bloqueado(id) || !ID_SEGURO.test(id)) return null
+    const relativa = this.deps.rutaVoz(id)
+    if (!relativa) return null
     try {
       const biblioteca = await realpath(this.deps.dirBiblioteca)
-      const ruta = join(biblioteca, id, VOZ)
+      const ruta = join(biblioteca, id, ...relativa.split('/'))
       if ((await realpath(ruta)) !== ruta) return null
       const datos = await lstat(ruta, { bigint: true })
       if (!datos.isFile() || this.bloqueado(id)) return null

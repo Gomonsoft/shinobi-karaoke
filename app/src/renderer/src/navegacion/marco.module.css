@@ -24,6 +24,7 @@
   font-size: var(--t-subtitulo);
   line-height: var(--t-subtitulo-lh);
   font-weight: var(--t-subtitulo-peso);
+  white-space: nowrap;
 }
 
 .logo:hover {
@@ -31,8 +32,19 @@
 }
 
 .contexto {
+  display: flex;
   flex: 1;
+  justify-content: center;
   min-width: 0;
+}
+
+.huecoAcciones {
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+}
+.huecoAcciones:empty {
+  display: none;
 }
 
 .acciones {

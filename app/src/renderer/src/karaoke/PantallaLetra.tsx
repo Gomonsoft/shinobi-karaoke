@@ -22,7 +22,7 @@ import {
 import { Icono } from '../componentes/Icono'
 import estilosComponentes from '../componentes/componentes.module.css'
 import { recorteBarrido } from './barrido'
-import { suelosDeOpacidad, sueloDeContraste } from './contraste'
+import { suelosDeOpacidad, sueloDeContraste, textoSobre } from './contraste'
 import { colorDeLinea, colorDeTextoListo, fondoCss, fondoCssEn, variablesEstilo } from './estiloCss'
 import { disponerBloque } from './pantalla'
 import { type FotogramaLetra, type LineaEnPantalla, type LineaRender } from './render'
@@ -269,7 +269,7 @@ export function PantallaLetra({
     () => zonasDeLetra(letra, { zonas: pantalla.zonas, duracionMs }),
     [letra, pantalla.zonas, duracionMs]
   )
-  // Una zona atenuada (55 %) no baja de 3:1 con el fondo (ADR 0029 §4 bis): el suelo de sus dos puestos.
+  // Una zona atenuada (35 %) no baja de 3:1 con el fondo (ADR 0029 §4 bis): el suelo de sus dos puestos.
   const suelosZona = useMemo(() => {
     const suelo = sueloDeContraste(estilo)
     return { 0: suelo, 1: suelo }
@@ -380,6 +380,14 @@ export function PantallaLetra({
               '--k-gris': String(copia.mezclaGris)
             })
             const linea = porId.get(disp.id)
+            if (nodo && reparto?.insignias.has(disp.id)) {
+              // La insignia puede ir más encendida que su línea; conserva sus fundidos y su suelo.
+              const e = linea?.enfasis
+              const factor = e && e.opacidad > 0 ? e.insignia / e.opacidad : 1
+              const opacidad = copia.dibujar ? Math.min(1, copia.opacidad * factor) : 0
+              nodo.style.setProperty('--k-opacidad-insignia', String(opacidad))
+              nodo.style.setProperty('--k-relleno', String(e?.relleno ?? 0))
+            }
             // El subrayado solo existe en la activa (al empezar o al terminar un cambio).
             if (nodo && linea) nodo.dataset.activa = String(linea.desde === 0 || linea.hacia === 0)
             const barridos = nodo && medidos.current.get(nodo)
@@ -683,6 +691,7 @@ export function PantallaLetra({
                   const clave = claveNodo(zona.id, linea.id, rol)
                   const original = lineasPorId.get(linea.id)
                   const marca = reparto?.insignias.get(linea.id)
+                  const colorParte = colorDeLinea(linea, estilo, reparto?.partes)
                   const colorTexto = barrido
                     ? undefined
                     : colorDeTextoListo(linea, estilo, reparto?.partes, variosCant)
@@ -703,10 +712,11 @@ export function PantallaLetra({
                       data-linea={linea.id}
                       data-zona={zona.id}
                       data-copia={rol}
-                      className={estilos.linea}
+                      className={marca ? `${estilos.linea} ${estilos.conInsignia}` : estilos.linea}
                       style={
                         {
-                          '--k-resaltado-linea': colorDeLinea(linea, estilo, reparto?.partes),
+                          '--k-resaltado-linea': colorParte,
+                          ...(marca && { '--k-sobre-insignia': textoSobre(colorParte) }),
                           ...(colorTexto && { '--k-color-linea': colorTexto })
                         } as CSSProperties
                       }
@@ -714,7 +724,9 @@ export function PantallaLetra({
                       {marca ? (
                         <>
                           <Insignia valor={marca} />
-                          <span data-texto="">{contenido}</span>
+                          <span className={estilos.textoLinea} data-texto="">
+                            {contenido}
+                          </span>
                         </>
                       ) : (
                         contenido

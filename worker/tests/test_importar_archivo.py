@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from shinobi_worker.audio_opus import _leer
 from shinobi_worker.errores import ErrorWorker
 from shinobi_worker.importar_archivo import (
     limpiar_texto,
@@ -61,11 +62,13 @@ def test_cli_ok_con_progreso_y_esquema(tono_estereo_30s, salida):
 
 
 @pytest.mark.parametrize(
-    "fixture",
-    ["audio_mp3", "audio_m4a", "audio_flac", "audio_ogg_opus", "audio_webm_opus",
-     "video_mp4", "video_mkv"],
+    ("fixture", "extension"),
+    [("audio_mp3", "mp3"), ("audio_m4a", "m4a"), ("audio_flac", "flac"),
+     ("audio_ogg_opus", "opus"), ("audio_webm_opus", "webm"),
+     ("video_mp4", "opus"), ("video_mkv", "opus")],
 )  # fmt: skip
-def test_formatos(fixture, request, salida):
+def test_formatos(fixture, extension, request, salida):
+    """Con perdida se conserva el archivo (o Opus si era un video); sin perdida, FLAC (ADR 0032)."""
     entrada = request.getfixturevalue(fixture)
     # Los fixtures duran 3 s: se comprueba la conversion con el minimo desactivado
     # mediante un audio de 12 s del mismo tipo.
@@ -80,9 +83,13 @@ def test_formatos(fixture, request, salida):
         "video_mkv": lambda: ap.mkv_con_video(largo, ap.tono(12), segundos=12),
     }[fixture]()
     datos = normalizar(gen, salida, alprogreso=lambda v: None)
-    info = comprobar_mezcla(salida)
+    assert datos["mezcla"] == f"fuente/mezcla.{extension}"
+    assert [f.name for f in (salida / "fuente").iterdir()] == [f"mezcla.{extension}"]
+    mezcla = salida / datos["mezcla"]
     assert abs(datos["duracion_ms"] - 12000) < 200
-    assert abs(info.frames - datos["duracion_ms"] * 44.1) < 50
+    assert abs(_leer(mezcla).shape[1] - datos["duracion_ms"] * 48) < 100
+    if fixture.startswith("audio") and extension != "flac":
+        assert mezcla.read_bytes() == gen.read_bytes()
 
 
 @pytest.mark.parametrize("subtipo", ["PCM_16", "PCM_24", "FLOAT"])

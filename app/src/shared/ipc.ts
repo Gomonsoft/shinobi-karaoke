@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_BUSQUEDA_LETRA } from './busqueda'
 import { CANALES } from './canales'
 import type { AbrirCancionIpc, AvisoTrabajoIpc } from './avisos'
 import {
@@ -1345,6 +1346,14 @@ export const valoresDatosSchema = z.object({
     })
   )
 })
+/** Primer verso que coincide y el tramo coincidente (índices de `verso`): nunca la letra completa. */
+export const coincidenciaLetraSchema = z.object({
+  id: z.string(),
+  verso: z.string(),
+  desde: z.number().int(),
+  hasta: z.number().int()
+})
+export type CoincidenciaLetraIpc = z.infer<typeof coincidenciaLetraSchema>
 export type ValoresDatosIpc = z.infer<typeof valoresDatosSchema>
 const datosVariasForma = {
   ids: idsCancionSchema,
@@ -1610,6 +1619,33 @@ export interface ProgresoCopiaIpc {
   /** Canción en curso («Guardando «{título}»… {hechas} de {total}»). */
   cancion?: { hechas: number; total: number; titulo: string }
 }
+
+/** Espacio de la biblioteca y «Liberar espacio» (ADR 0032). */
+export const procesoAlmacenamientoSchema = z.object({
+  /** `espacio`: se paró porque no cabía la siguiente canción. */
+  estado: z.enum(['en_curso', 'terminado', 'detenido', 'espacio', 'error']),
+  hechas: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+  /** Canción en curso. */
+  titulo: z.string(),
+  liberados: z.number().nonnegative(),
+  omitidas: z.array(z.object({ titulo: z.string(), motivo: z.enum(['en_uso', 'error']) }))
+})
+export type ProcesoAlmacenamientoIpc = z.infer<typeof procesoAlmacenamientoSchema>
+export const estadoAlmacenamientoSchema = z.object({
+  canciones: z.number().int().nonnegative(),
+  /** Audio de todas las canciones. */
+  bytes: z.number().nonnegative(),
+  /** Canciones con algún audio en FLAC, lo que ocupan esos audios y lo que ocuparían en Opus. */
+  convertibles: z.number().int().nonnegative(),
+  bytesConvertibles: z.number().nonnegative(),
+  bytesDespues: z.number().nonnegative(),
+  duracionMs: z.number().nonnegative(),
+  libreBytes: z.number().nonnegative().nullable(),
+  /** El último proceso de esta sesión, o `null`. */
+  proceso: procesoAlmacenamientoSchema.nullable()
+})
+export type EstadoAlmacenamientoIpc = z.infer<typeof estadoAlmacenamientoSchema>
 
 /** Sincronía con la voz (ADR 0028 §3; canales y formas confirmados en la pregunta 0166). */
 export const estadoAlineacionSchema = z.object({
@@ -1963,6 +1999,10 @@ export const CONTRATO = {
   [CANALES.fuente.lote]: { args: z.tuple([loteSchema]), res: resultadoLoteSchema },
   [CANALES.fuente.espacioLibre]: { args: z.tuple([]), res: espacioLibreSchema },
   [CANALES.biblioteca.valoresDatos]: { args: vacio, res: valoresDatosSchema },
+  [CANALES.biblioteca.buscarEnLetra]: {
+    args: z.tuple([z.string().max(MAX_BUSQUEDA_LETRA)]),
+    res: z.array(coincidenciaLetraSchema)
+  },
   [CANALES.biblioteca.editarDatosVariasPrevisualizar]: {
     args: z.tuple([previsualizarDatosVariasSchema]),
     res: previsualizacionVariasSchema
@@ -2032,6 +2072,9 @@ export const CONTRATO = {
     res: origenCopiaIpcSchema.nullable()
   },
   [CANALES.copias.cancelar]: { args: z.tuple([copiasCancelarSchema]), res: z.void() },
+  [CANALES.almacenamiento.estado]: { args: vacio, res: estadoAlmacenamientoSchema },
+  [CANALES.almacenamiento.liberar]: { args: vacio, res: z.void() },
+  [CANALES.almacenamiento.detener]: { args: vacio, res: z.void() },
   [CANALES.alineacion.estado]: { args: vacio, res: estadoAlineacionSchema },
   [CANALES.alineacion.descargarModelo]: { args: z.tuple([idiomaAlineacionSchema]), res: z.void() },
   [CANALES.alineacion.cancelarDescarga]: { args: z.tuple([idiomaAlineacionSchema]), res: z.void() },
@@ -2073,6 +2116,8 @@ export interface ApiShinobi {
     mostrarEnCarpeta(id: string): Promise<void>
     /** Artistas y álbumes existentes con su clave, del índice en memoria (ADR 0025 §6). */
     valoresDatos(): Promise<ValoresDatosIpc>
+    /** Canciones con `texto` seguido en un verso; vacío con menos de 3 letras. */
+    buscarEnLetra(texto: string): Promise<CoincidenciaLetraIpc[]>
     editarDatosVarias: {
       previsualizar(
         peticion: z.infer<typeof previsualizarDatosVariasSchema>
@@ -2230,6 +2275,14 @@ export interface ApiShinobi {
     cancelar(trabajoId: string): Promise<void>
     alCambiar(cb: (cambio: CambioCopiaIpc) => void): () => void
     alProgreso(cb: (progreso: ProgresoCopiaIpc) => void): () => void
+  }
+  /** Espacio de la biblioteca y «Liberar espacio» (ADR 0032). */
+  almacenamiento: {
+    estado(): Promise<EstadoAlmacenamientoIpc>
+    /** Empieza o continúa; el avance llega por `alCambiar`. */
+    liberar(): Promise<void>
+    detener(): Promise<void>
+    alCambiar(cb: (proceso: ProcesoAlmacenamientoIpc) => void): () => void
   }
   /** Sincronía con la voz (ADR 0028; canales confirmados en la pregunta 0166). */
   alineacion: {

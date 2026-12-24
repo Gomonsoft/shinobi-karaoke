@@ -22,7 +22,7 @@ export const S = {
   dialogo: {
     titulo: '¿Ajustar los silencios?',
     explicacion:
-      'Shinobi Karaoke buscará en la voz el primer silencio después de cada línea y llevará su fin al último momento con voz. Las líneas sin silencio, las que tienen tiempos por palabra hechos a mano y las pausas no cambian.',
+      'Shinobi Karaoke llevará el fin de cada línea al último momento con voz antes de la siguiente, sin cortar en las pausas cortas ni contar respiraciones. Las líneas sin un silencio al final, las que tienen tiempos por palabra hechos a mano y las pausas no cambian.',
     cancelar: 'Cancelar'
   },
   lineas: (n: number, total: number): string =>
@@ -50,22 +50,26 @@ export const S = {
     antes: number,
     despues: number,
     fijado: boolean,
-    largo: boolean
+    largo: boolean,
+    trasPausa: boolean
   ): string =>
     `Línea ${n} · «${texto}» ${formatearTiempo(antes)} → ${formatearTiempo(despues)}` +
     (fijado ? ' · fijado' : '') +
-    (largo ? ' · silencio largo' : ''),
+    (largo ? ' · silencio largo' : '') +
+    (trasPausa ? ' · tras una pausa' : ''),
   filaAria: (
     n: number,
     texto: string,
     antes: number,
     despues: number,
     fijado: boolean,
-    largo: boolean
+    largo: boolean,
+    trasPausa: boolean
   ): string =>
     `Línea ${n}, ${texto}: el fin pasa de ${formatearTiempo(antes)} a ${formatearTiempo(despues)}` +
     (fijado ? ', tenía fin fijado' : '') +
-    (largo ? ', deja un silencio largo' : ''),
+    (largo ? ', deja un silencio largo' : '') +
+    (trasPausa ? ', tras una pausa' : ''),
   deshacer: (mac: boolean): string => `Puedes deshacerlo de una vez con ${mac ? '⌘Z' : 'Ctrl+Z'}.`,
   aplicar: 'Ajustar los silencios',
   nada: 'No hay silencios que ajustar: los fines ya coinciden con la voz.',

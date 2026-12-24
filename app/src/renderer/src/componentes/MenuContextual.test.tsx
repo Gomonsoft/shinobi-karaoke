@@ -212,10 +212,18 @@ describe('MenuContextual en portal', () => {
 describe('calcularPosicionMenu', () => {
   const disp = { top: 300, bottom: 336, right: 500 }
   const menu = { width: 192, height: 200 }
-  it('sin espacio arriba ni abajo usa el lado con más y limita la altura', () => {
+  it('sin espacio arriba ni abajo, pero sí en la ventana, sale entero', () => {
+    const grande = { width: 192, height: 400 }
+    expect(calcularPosicionMenu(disp, grande, { width: 1000, height: 640 }, 8, 4)).toEqual({
+      top: 232,
+      left: 308,
+      maxHeight: undefined
+    })
+  })
+  it('más alto que la ventana: usa el lado con más espacio y limita la altura', () => {
     const p = calcularPosicionMenu(
       disp,
-      { width: 192, height: 400 },
+      { width: 192, height: 700 },
       { width: 1000, height: 640 },
       8,
       4

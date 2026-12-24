@@ -198,15 +198,16 @@ export function disponerBloque(entrada: EntradaBloque): BloqueDispuesto {
   const origen = apilar(lineas, 'desde', altura, ctx)
   const destino = apilar(lineas, 'hacia', altura, ctx)
   // El suelo es de un puesto: una línea que se va (objetivo 0) sigue llegando a 0.
-  const conSuelo = (c: Colocada, puesto: number) =>
-    c.opacidad > 0 ? Math.max(c.opacidad * zona, suelos[puesto] ?? 0) : 0
+  const conSuelo = (c: Colocada, puesto: number, nivel: number) =>
+    c.opacidad > 0 ? Math.max(c.opacidad * nivel, suelos[puesto] ?? 0) : 0
   const fundido = entrada.cambio?.tipo === 'fundido'
 
   const resultado = lineas.map((linea): LineaDispuesta => {
     const a = origen.get(linea.id)!
     const b = destino.get(linea.id)!
-    const oa = conSuelo(a, linea.desde)
-    const ob = conSuelo(b, linea.hacia)
+    const nivel = linea.enfasis?.opacidad ?? zona
+    const oa = conSuelo(a, linea.desde, nivel)
+    const ob = conSuelo(b, linea.hacia, nivel)
     const factor = linea.retirada * aparicion
     const x = linea.avance
     if (fundido && linea.desde !== linea.hacia) {

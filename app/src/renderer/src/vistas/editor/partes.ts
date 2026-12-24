@@ -19,7 +19,7 @@ export const P = {
   todosDueto: 'Todos (los dos)',
   coro: 'Coro',
   anadir: 'Añadir cantante',
-  nombres: 'Nombres de los cantantes…',
+  irAFunciones: 'Cantantes y coros…',
   chip: (parte: string) => `Canta: ${parte}`,
   canta: 'Canta',
   varias: 'Varias',
@@ -41,6 +41,7 @@ export const P = {
   ayuda:
     'Reparte la letra entre varias voces. Cada una se ve en su color y con su inicial al cantar.',
   repartir: 'Repartir entre varios cantantes',
+  repartirMenu: 'Repartir entre varios cantantes…',
   nombreAria: (n: number) => `Nombre del cantante ${n}`,
   recuento: (n: number) => (n === 0 ? 'Sin líneas' : n === 1 ? '1 línea' : `${n} líneas`),
   quitarAria: (nombre: string, destino: string) =>
@@ -57,15 +58,12 @@ export const P = {
   juntosSinEspacio: 'No caben los carriles: agranda la ventana o la línea de tiempo para verlos.',
   anuncioJuntar: 'Carriles juntos en una pista.',
   anuncioSeparar: 'Un carril por cantante.',
-  nuevoCarril: 'Suelta aquí para un cantante nuevo',
   carrilVacio: (nombre: string) => `Arrastra aquí las líneas de ${nombre}`,
   anuncio: (n: number, parte: string) =>
     n === 1 ? `Línea para ${parte}.` : `${n} líneas para ${parte}.`,
-  anuncioNuevo: (nombre: string, n = 0) =>
-    n > 0
-      ? `${nombre} añadido: ${n === 1 ? '1 línea' : `${n} líneas`} para ${nombre}.`
-      : `${nombre} añadido.`,
-  noExiste: (n: number) => `Esta canción no tiene cantante ${n}.`,
+  anuncioNuevo: (nombre: string) => `${nombre} añadido.`,
+  noExiste: (n: number) =>
+    `Esta canción no tiene cantante ${n}. Añádelo en Funciones › Cantantes y coros.`,
   atajos: {
     quienCanta: ['C', '¿Quién canta?'],
     asignar: ['Alt + 1…4', 'Asignar al cantante 1…4'],

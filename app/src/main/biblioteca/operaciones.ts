@@ -45,7 +45,7 @@ export type EventoCancion =
 
 /** Sustitución de la fuente de una canción sin audio (ADR 0006, Revisiones; preguntas/0014 §3). */
 export interface DatosSustitucionFuente {
-  /** Ruta absoluta de la `mezcla.flac` ya normalizada (se mueve a `fuente/mezcla.flac`). */
+  /** Ruta absoluta de la `mezcla.<ext>` ya preparada (se mueve a `fuente/` con el mismo nombre). */
   mezclaOrigen: string
   fuente: Cancion['fuente']
   metadatos: Cancion['metadatos']

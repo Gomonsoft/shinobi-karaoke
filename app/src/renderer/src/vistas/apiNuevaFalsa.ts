@@ -83,9 +83,10 @@ export const letrasNuevasFalsas = (): Pick<
 
 export const bibliotecaNuevaFalsa = (): Pick<
   ApiShinobi['biblioteca'],
-  'valoresDatos' | 'editarDatosVarias' | 'eliminarVarias' | 'alProgresoLote'
+  'valoresDatos' | 'buscarEnLetra' | 'editarDatosVarias' | 'eliminarVarias' | 'alProgresoLote'
 > => ({
   valoresDatos: () => Promise.resolve({ artistas: [], albumes: [] }),
+  buscarEnLetra: () => Promise.resolve([]),
   editarDatosVarias: { previsualizar: noImplementado, ejecutar: noImplementado },
   eliminarVarias: { previsualizar: noImplementado, ejecutar: noImplementado },
   alProgresoLote: sinBaja

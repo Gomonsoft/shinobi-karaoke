@@ -40,6 +40,7 @@ const api: ApiShinobi = {
     eliminar: (id) => invocar(CANALES.biblioteca.eliminar, id),
     mostrarEnCarpeta: (id) => invocar(CANALES.biblioteca.mostrarEnCarpeta, id),
     valoresDatos: () => invocar(CANALES.biblioteca.valoresDatos),
+    buscarEnLetra: (texto) => invocar(CANALES.biblioteca.buscarEnLetra, texto),
     editarDatosVarias: {
       previsualizar: (peticion) =>
         invocar(CANALES.biblioteca.editarDatosVariasPrevisualizar, peticion),
@@ -159,6 +160,12 @@ const api: ApiShinobi = {
     cancelar: (trabajoId) => invocar(CANALES.copias.cancelar, { trabajoId }),
     alCambiar: (cb) => suscribir(CANALES.eventos.copiasCambio, cb),
     alProgreso: (cb) => suscribir(CANALES.eventos.copiasProgreso, cb)
+  },
+  almacenamiento: {
+    estado: () => invocar(CANALES.almacenamiento.estado),
+    liberar: () => invocar(CANALES.almacenamiento.liberar),
+    detener: () => invocar(CANALES.almacenamiento.detener),
+    alCambiar: (cb) => suscribir(CANALES.eventos.almacenamientoCambio, cb)
   },
   alineacion: {
     estado: () => invocar(CANALES.alineacion.estado),

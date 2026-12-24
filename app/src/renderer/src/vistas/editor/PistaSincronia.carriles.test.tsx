@@ -9,7 +9,7 @@ import { PistaSincronia } from './PistaSincronia'
 const letra = cancionConReparto().letra!
 const noop = () => {}
 const estilo = estiloPredeterminado()
-const crearAsignar = () => vi.fn<(destino: Parte | 'nuevo', ids: string[]) => void>()
+const crearAsignar = () => vi.fn<(destino: Parte, ids: string[]) => void>()
 
 function montar(
   extra: {
@@ -111,16 +111,15 @@ it('Esc (cancelar) y soltar fuera de los carriles no asignan nada', () => {
   expect(asignar).not.toHaveBeenCalled()
 })
 
-it('durante el arrastre aparecen «+ Nuevo cantante» (menos de 4) y, soltando ahí, pide uno nuevo', () => {
+it('041: soltar bajo el último cantante o el último carril no crea ningún cantante', () => {
   const { asignar } = montar()
   const r = region(/Cruza el faro/)
-  expect(screen.queryByText('Suelta aquí para un cantante nuevo')).toBeNull()
   fireEvent.pointerDown(r, { button: 0, pointerId: 1, clientX: 0, clientY: 16 })
   mover(r, 50)
-  expect(screen.getByText('Suelta aquí para un cantante nuevo')).toBeVisible()
-  // Filas durante el arrastre: c1, c2, «nuevo» (64..96), Todos y Coro.
-  fireEvent.pointerUp(r, { pointerId: 1, clientX: 0, clientY: 70 })
-  expect(asignar).toHaveBeenCalledWith('nuevo', ['d1'])
+  // Las mismas filas que en reposo: c1, c2, Todos y Coro (4 × 32 px).
+  expect(document.querySelectorAll('[data-carril]')).toHaveLength(4)
+  fireEvent.pointerUp(r, { pointerId: 1, clientX: 0, clientY: 130 })
+  expect(asignar).not.toHaveBeenCalled()
 })
 
 it('con varias seleccionadas, arrastrar una lleva todas', () => {
@@ -190,19 +189,26 @@ it('con carriles, «Cantante» con nombre predeterminado en la etiqueta y mensaj
   expect(reintentar).toHaveBeenCalledTimes(1)
 })
 
-it('la franja «+ Nuevo cantante» mide 24 px, se resalta con el puntero encima y el editor la cuenta en el alto', () => {
+it('042: sin líneas de Todos ni de Coro, sus franjas de 24 px salen solo al arrastrar y cuentan en el alto', () => {
   const alArrastrar = vi.fn()
-  montar({ alArrastrar })
+  const sinCoro = structuredClone(letra)
+  for (const l of sinCoro.lineas) if (l.parte === 'coro' || l.parte === 'todos') delete l.parte
+  const { asignar } = montar({ alArrastrar, letra: sinCoro })
+  const ids = () =>
+    [...document.querySelectorAll('[data-carril]')].map((c) => c.getAttribute('data-carril'))
+  expect(ids()).toEqual(['c1', 'c2'])
   const r = region(/Cruza el faro/)
   fireEvent.pointerDown(r, { button: 0, pointerId: 1, clientX: 0, clientY: 16 })
   mover(r, 50)
-  expect(alArrastrar).toHaveBeenLastCalledWith(1)
-  const franja = document.querySelector<HTMLElement>('[data-carril="nuevo"]')!
+  expect(alArrastrar).toHaveBeenLastCalledWith(2)
+  expect(ids()).toEqual(['c1', 'c2', 'todos', 'coro'])
+  const franja = document.querySelector<HTMLElement>('[data-carril="coro"]')!
   expect(franja.style.height).toBe('24px')
-  // Filas: c1 (0–32), c2 (32–64), nuevo (64–88).
-  mover(r, 70)
-  expect(document.querySelector('[data-carril="nuevo"]')).toHaveAttribute('data-destino')
-  fireEvent.pointerUp(r, { pointerId: 1, clientX: 0, clientY: 70 })
+  // Filas: c1 (0–32), c2 (32–64), Todos (64–88), Coro (88–112).
+  mover(r, 95)
+  expect(document.querySelector('[data-carril="coro"]')).toHaveAttribute('data-destino')
+  fireEvent.pointerUp(r, { pointerId: 1, clientX: 0, clientY: 95 })
+  expect(asignar).toHaveBeenCalledExactlyOnceWith('coro', ['d1'])
   expect(alArrastrar).toHaveBeenLastCalledWith(0)
 })
 

@@ -1,7 +1,8 @@
-import { access, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
-import { isAbsolute, join } from 'node:path'
+import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
+  esRutaDeAudio,
   analizarUrlYoutube,
   esCodigoError,
   metadatosEditablesSchema,
@@ -16,6 +17,7 @@ import {
   type ResultadoInfoYoutube,
   type ValoresDatosIpc
 } from '../../shared'
+import { buscarAudio } from '../biblioteca/audio'
 import type { CambioCancion, DatosNuevaCancion, ResumenCancion } from '../biblioteca'
 import {
   cambioPorMusica,
@@ -199,9 +201,6 @@ export const politicaReintentoDescarga: PoliticaReintento = (error, intento, arg
   if (error.codigo !== 'SIN_CONEXION' && error.codigo !== 'SERVICIO_NO_DISPONIBLE') return null
   return { args, esperaMs: espera, motivo: 'red' }
 }
-
-const rutaRelativaSegura = (ruta: string): boolean =>
-  !isAbsolute(ruta) && !/^[A-Za-z]:/.test(ruta) && !ruta.split(/[\\/]/).some((p) => p === '..')
 
 /**
  * Servicio de YouTube (0049): consulta interactiva fuera de las colas, creación del borrador al
@@ -661,7 +660,7 @@ export class ServicioYoutube {
     this.reservar(cancionId)
     try {
       const dir = join(this.carpeta(cancionId), 'fuente')
-      if (await existe(join(dir, 'mezcla.flac'))) {
+      if ((await buscarAudio(this.carpeta(cancionId), 'mezcla')) !== null) {
         throw argumentos('La canción ya tiene audio.')
       }
       // 1. Miniatura nueva (tmp + rename) o se borra la anterior.
@@ -721,7 +720,7 @@ export class ServicioYoutube {
       politicaReintento: politicaReintentoDescarga,
       alResultado: (bruto) => {
         const r = resultadoDescargarYoutubeSchema.safeParse(bruto)
-        if (!r.success || r.data.mezcla !== MEZCLA || !rutaRelativaSegura(r.data.mezcla)) {
+        if (!r.success || !esRutaDeAudio('mezcla', r.data.mezcla)) {
           throw new ErrorYoutube('ERROR_INTERNO', 'El worker devolvió un resultado no válido.')
         }
         // Los datos de YouTube Music se escriben con la fuente, antes de que la preparación busque la letra.
@@ -744,7 +743,7 @@ export class ServicioYoutube {
       },
       alDescartar: async () => {
         await borrarDescargas(join(carpeta, 'fuente'))
-        await rm(join(carpeta, 'fuente', 'mezcla.flac.tmp'), { force: true })
+        await borrarTemporales(join(carpeta, 'fuente'))
       }
     })
   }
@@ -752,7 +751,7 @@ export class ServicioYoutube {
   private async borrarRestos(cancionId: string): Promise<void> {
     const dir = join(this.carpeta(cancionId), 'fuente')
     await borrarDescargas(dir)
-    await rm(join(dir, 'mezcla.flac.tmp'), { force: true })
+    await borrarTemporales(dir)
   }
 
   private carpeta(id: string): string {
@@ -827,16 +826,13 @@ export class ServicioYoutube {
   }
 }
 
-async function existe(ruta: string): Promise<boolean> {
-  try {
-    await access(ruta)
-    return true
-  } catch {
-    return false
+/** Borra `fuente/descarga.*` (restos de una descarga anterior o cancelada). */
+async function borrarTemporales(dirFuente: string): Promise<void> {
+  for (const nombre of await readdir(dirFuente).catch(() => [] as string[])) {
+    if (/^mezcla\..+\.tmp$/.test(nombre)) await rm(join(dirFuente, nombre), { force: true })
   }
 }
 
-/** Borra `fuente/descarga.*` (restos de una descarga anterior o cancelada). */
 async function borrarDescargas(dirFuente: string): Promise<void> {
   for (const nombre of await readdir(dirFuente).catch(() => [] as string[])) {
     if (nombre.startsWith('descarga.')) await rm(join(dirFuente, nombre), { force: true })

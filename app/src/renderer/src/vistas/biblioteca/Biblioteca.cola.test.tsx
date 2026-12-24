@@ -92,7 +92,7 @@ describe('tarjetas durante la sesión (S10, E1)', () => {
       'Exportar video…',
       'Exportar paquete…',
       'Exportar la letra (.lrc)…',
-      'Aplicar tema…',
+      'Aplicar tema…Tema personalizado',
       'Volver a borrador',
       'Mostrar en la carpeta',
       'Eliminar…'

@@ -46,6 +46,38 @@ describe('detectarVoz', () => {
   })
 })
 
+describe('pausas interiores (propuesta 043)', () => {
+  // La línea «a» va de 1 s a 8 s; canta de 1 a 2 s y después, lo que diga cada caso.
+  const con = (...tramos: [number, number][]) => {
+    const letra = letraDe([linea('a', 'A', 1000), linea('b', 'B', 8000)])
+    const picos = generarPicos({
+      duracionMs: DUR,
+      tramos: [[1000, 2000] as [number, number], ...tramos, [8000, 14_900] as [number, number]].map(
+        ([desdeMs, hastaMs]) => ({ desdeMs, hastaMs, dbfs: -6 })
+      )
+    })
+    const c = ajustar(letra, picos).cambios.find((x) => x.id === 'a')
+    return c ? [c.finDespues, c.trasPausa] : null
+  }
+  it('una pausa corta seguida de voz se salta y se marca', () => {
+    expect(con([2500, 3500])).toEqual([3600, true])
+    expect(con([2500, 3500], [4500, 5500])).toEqual([5600, true])
+  })
+  it('una pausa de 2 s o más cierra la línea aunque después haya voz', () => {
+    expect(con([4000, 5000])).toEqual([2100, false])
+    expect(con([4500, 6000])).toEqual([2100, false])
+  })
+  it('una respiración (menos de 300 ms) no alarga la línea', () => {
+    expect(con([2500, 2700])).toEqual([2100, false])
+  })
+  it('la entrada adelantada de la línea siguiente no es de esta', () => {
+    expect(con([3500, 6000], [7800, 8000])).toEqual([6100, true])
+  })
+  it('si la voz llega a la línea siguiente, no cambia', () => {
+    expect(con([2500, 8000])).toBeNull()
+  })
+})
+
 describe('proponerAjusteSilencios', () => {
   it('con soloIds solo cambia esas líneas, también con palabras a mano, y no toca la espera', () => {
     const palabras = [{ texto: 'A', inicio_ms: 1000, fin_ms: 1500 }]
@@ -135,8 +167,9 @@ describe('proponerAjusteSilencios', () => {
   })
 
   it('una ventana que empieza en silencio toma el fin tras la voz', () => {
+    // La voz calla de 3200 a 3700 y vuelve hasta 6000: esa pausa corta se salta (propuesta 043).
     const r = ajustar(letraDe([linea('a', 'A', 500), linea('b', 'B', 8000)]))
-    expect(fin(r.letra, 'a')).toBe(3300)
+    expect(fin(r.letra, 'a')).toBe(6100)
   })
 
   it('sustituye un fin fijado y lo cuenta; si es igual no cambia', () => {

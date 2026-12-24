@@ -1,14 +1,27 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ListMusic, Mic, MonitorUp, Search, SquareCheck } from 'lucide-react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode
+} from 'react'
+import { createPortal } from 'react-dom'
+import { ListMusic, Mic, MonitorUp, SquareCheck } from 'lucide-react'
 import { vistaAlContinuar } from '@shared/derivados'
 import type { ResumenCancionIpc } from '@shared/ipc'
 import { AvisoEnLinea } from '../../componentes/AvisoEnLinea'
 import { Boton } from '../../componentes/Boton'
 import { ControlSegmentado } from '../../componentes/ControlSegmentado'
 import { Icono } from '../../componentes/Icono'
+import { MenuContextual } from '../../componentes/MenuContextual'
 import { mostrarToast } from '../../componentes/gestorToasts'
 import { useExportaciones } from '../../exportacion/contexto'
 import { EXP_ELIMINAR_EXTRA } from '../../exportacion/dialogo/textosProgreso'
+import { HuecosBarraContexto } from '../../navegacion/huecosBarra'
 import { useReproductor } from '../../navegacion/reproductor'
 import { useNavegacion, type Vista } from '../../navegacion/estado'
 import { progresoVisto } from '../../navegacion/progresoVisto'
@@ -22,6 +35,10 @@ import { datosLrclibDe } from '../anadir/CamposDatos'
 import { DialogoConfirmar, DialogoEditarDatos, type InicialEditar } from './DialogosCancion'
 import { BandejaPendientes } from './BandejaPendientes'
 import { BarraSeleccion } from './BarraSeleccion'
+import { Buscador } from './Buscador'
+import { ResultadosLetra } from './ResultadosLetra'
+import { AGRUPACIONES, BUS } from './textosBuscador'
+import { useBusquedaLetra } from './useBusquedaLetra'
 import { VeloArrastre } from './VeloArrastre'
 import { DialogoDatos } from './acciones/DialogoDatos'
 import { DialogoEliminar } from './acciones/DialogoEliminar'
@@ -181,6 +198,14 @@ function BibliotecaPropia() {
   return <VistaBiblioteca datos={useBiblioteca()} />
 }
 
+/** Pinta `children` en la barra de la app; sin barra (pruebas de la vista suelta), aquí mismo. */
+function EnBarra({ hueco, children }: { hueco: 'centro' | 'acciones'; children: ReactNode }) {
+  const huecos = useContext(HuecosBarraContexto)
+  if (!huecos) return children
+  const nodo = huecos[hueco]
+  return nodo && createPortal(children, nodo)
+}
+
 type EnfoqueBiblioteca = NonNullable<Extract<Vista, { tipo: 'biblioteca' }>['enfocar']>
 const RESALTE_MS = 2000
 
@@ -221,6 +246,7 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
   }, [lote])
   const reanudacion = useAvisoReanudacion()
   const [busqueda, setBusqueda] = useState('')
+  const [reinicioBusqueda, setReinicioBusqueda] = useState(0)
   const [dialogo, setDialogo] = useState<DialogoActivo | null>(null)
   const campoBusqueda = useRef<HTMLInputElement>(null)
   const rejilla = useRef<HTMLDivElement>(null)
@@ -259,6 +285,19 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
     () => filtrarCanciones(canciones, filtro, busqueda, anclada, casilla),
     [canciones, filtro, busqueda, anclada, casilla]
   )
+  const { buscando, coincidencias } = useBusquedaLetra(busqueda, canciones)
+  // Solo las que no están ya en la rejilla, en el orden de la biblioteca y con el mismo filtro.
+  const enLetra = useMemo(() => {
+    if (coincidencias.length === 0) return []
+    const porId = new Map(coincidencias.map((c) => [c.id, c]))
+    const arriba = new Set(visibles.map((c) => c.id))
+    return filtrarCanciones(canciones, filtro, '', null, casilla).flatMap((resumen) => {
+      const coincidencia = porId.get(resumen.id)
+      return coincidencia && !resumen.danada && !arriba.has(resumen.id)
+        ? [{ resumen, coincidencia }]
+        : []
+    })
+  }, [coincidencias, visibles, canciones, filtro, casilla])
   // Los grupos por fecha se calculan al mostrar la vista (no bajo el cursor ni al pasar la medianoche).
   const [ahora] = useState(() => new Date())
   const grupos = useMemo(
@@ -275,9 +314,19 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
   )
   const activaValida = ordenVisual.some((c) => c.id === activa) ? activa : null
   const idActiva = activaValida ?? ordenVisual[0]?.id
-  const refs = useRef({ total: 0, activaValida: null as string | null, orden: [] as string[] })
+  const refs = useRef({
+    total: 0,
+    letra: 0,
+    activaValida: null as string | null,
+    orden: [] as string[]
+  })
   useEffect(() => {
-    refs.current = { total: visibles.length, activaValida, orden: ordenVisual.map((c) => c.id) }
+    refs.current = {
+      total: visibles.length,
+      letra: enLetra.length,
+      activaValida,
+      orden: ordenVisual.map((c) => c.id)
+    }
   })
 
   const cancionParaEnfocar = canciones.find((c) => c.id === enfocar?.id)
@@ -353,7 +402,8 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
     return () => clearTimeout(plazo)
   }, [resaltada])
 
-  const volverArriba = () => seccion.current?.closest('main')?.scrollTo?.({ top: 0 })
+  // Se desplaza la página, no `main`: la barra de la app es fija.
+  const volverArriba = () => document.scrollingElement?.scrollTo?.({ top: 0 })
 
   const fijarCasilla = useCallback((c: CasillaBandeja | null) => {
     casillaDeSesion = c
@@ -440,10 +490,11 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
       primerAnuncio.current = false
       return
     }
-    const plazo = setTimeout(
-      () => setAnuncio(textoAnuncioResultados(refs.current.total)),
-      RETRASO_ANUNCIO_MS
-    )
+    const plazo = setTimeout(() => {
+      const recuento = textoAnuncioResultados(refs.current.total)
+      const { letra } = refs.current
+      setAnuncio(letra > 0 ? BUS.letraAnuncio(recuento, letra) : recuento)
+    }, RETRASO_ANUNCIO_MS)
     return () => clearTimeout(plazo)
   }, [busqueda, filtro, agrupar])
 
@@ -1036,7 +1087,7 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
   if (estado === 'cargando') {
     return (
       <section aria-labelledby="titulo-vista" aria-busy="true">
-        <h1 id="titulo-vista" className="t-titulo" tabIndex={-1} data-foco-inicial>
+        <h1 id="titulo-vista" className={estilos.soloLector} tabIndex={-1} data-foco-inicial>
           Biblioteca
         </h1>
         {lenta && (
@@ -1082,6 +1133,7 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
   const cuentas = contarPorFiltro(canciones)
   const filtrando = filtro !== 'todas' || busqueda.trim() !== ''
   const texto = busqueda.trim()
+  const agrupacion = AGRUPACIONES.find((a) => a.valor === agrupar) ?? AGRUPACIONES[0]!
 
   const dialogoResumen = dialogo ? resumenDe(dialogo.id) : undefined
   const vivoDialogo = dialogo ? trabajoVivoDe(dialogo.id, vivos) : null
@@ -1105,89 +1157,109 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
 
   return (
     <div className={estilos.conPanel}>
-      <section ref={seccion} aria-labelledby="titulo-vista" className={estilos.principal}>
-        <div className={estilos.cabecera}>
-          <h1 id="titulo-vista" className="t-titulo" tabIndex={-1} data-foco-inicial>
-            Biblioteca
-          </h1>
-          <div className={estilos.cabeceraAcciones}>
-            {!sesion.haySesion && (
-              <Boton
-                aria-label={SES.abrirAria}
-                onClick={() => sesion.abrirDialogoPantallas({ inicio: 'cola' })}
-              >
-                <Icono icono={MonitorUp} tamano={16} />
-                {SES.abrir}
-              </Boton>
-            )}
+      <section
+        ref={seccion}
+        aria-labelledby="titulo-vista"
+        className={estilos.principal}
+        data-buscando={(busqueda !== '' && canciones.length > 12) || undefined}
+      >
+        <h1 id="titulo-vista" className={estilos.soloLector} tabIndex={-1} data-foco-inicial>
+          Biblioteca
+        </h1>
+        <EnBarra hueco="centro">
+          <Buscador
+            ref={campoBusqueda}
+            valor={busqueda}
+            reinicio={reinicioBusqueda}
+            visibles={visibles.length}
+            total={canciones.length}
+            alCambiar={cambiarBusqueda}
+          />
+        </EnBarra>
+        <EnBarra hueco="acciones">
+          <Boton
+            variante="fantasma"
+            className={estilos.botonBarra}
+            {...{ [ATRIBUTO_BOTON_COLA]: '' }}
+            aria-expanded={sesion.panelAbierto}
+            aria-controls={ID_PANEL_COLA}
+            aria-label={COLA.botonAria(pendientesCola, sesion.panelAbierto)}
+            title={COLA.boton(0)}
+            onClick={() => (sesion.panelAbierto ? sesion.cerrarPanel() : sesion.abrirPanel())}
+          >
+            <Icono icono={ListMusic} tamano={16} />
+            <span className={estilos.textoAncho}>{COLA.boton(0)}</span>
+            {pendientesCola > 0 && <span>{pendientesCola}</span>}
+          </Boton>
+          {!sesion.haySesion && (
             <Boton
               variante="fantasma"
-              {...{ [ATRIBUTO_BOTON_COLA]: '' }}
-              aria-expanded={sesion.panelAbierto}
-              aria-controls={ID_PANEL_COLA}
-              aria-label={COLA.botonAria(pendientesCola, sesion.panelAbierto)}
-              onClick={() => (sesion.panelAbierto ? sesion.cerrarPanel() : sesion.abrirPanel())}
+              className={estilos.botonBarra}
+              aria-label={SES.abrirAria}
+              title={SES.abrir}
+              onClick={() => sesion.abrirDialogoPantallas({ inicio: 'cola' })}
             >
-              <Icono icono={ListMusic} tamano={16} />
-              {COLA.boton(pendientesCola)}
+              <Icono icono={MonitorUp} tamano={16} />
+              <span className={estilos.textoAncho}>{BUS.pantallaCorta}</span>
             </Boton>
-          </div>
-        </div>
+          )}
+        </EnBarra>
         <p role="status" className={estilos.soloLector}>
           {anuncio}
         </p>
-        <div className={estilos.barraHerramientas}>
-          <ControlSegmentado
-            etiqueta="Filtrar canciones"
-            valor={filtro}
-            onCambio={setFiltro}
-            opciones={[
-              { valor: 'todas', etiqueta: `Todas ${cuentas.todas}` },
-              { valor: 'listas', etiqueta: `Listas ${cuentas.listas}` },
-              { valor: 'borradores', etiqueta: `Borradores ${cuentas.borradores}` }
-            ]}
-          />
-          <div className={estilos.controlAgrupar}>
-            <span className="t-pequeno" aria-hidden="true">
-              Agrupar por
-            </span>
-            <ControlSegmentado
-              etiqueta="Agrupar por"
-              valor={agrupar}
-              onCambio={setAgrupacion}
-              opciones={[
-                { valor: 'ninguno', etiqueta: 'Sin agrupar' },
-                { valor: 'artista', etiqueta: 'Artista' },
-                { valor: 'album', etiqueta: 'Álbum' },
-                { valor: 'fecha', etiqueta: 'Fecha de añadido' }
-              ]}
-            />
-          </div>
-          {!sel.activo && (
-            <Boton ref={botonSeleccionar} onClick={entrarSeleccion}>
-              <Icono icono={SquareCheck} tamano={16} />
-              {SEL.boton}
-            </Boton>
-          )}
-          <div className={estilos.busqueda}>
-            <Icono icono={Search} tamano={16} className={estilos.busquedaIcono} />
-            <input
-              ref={campoBusqueda}
-              type="search"
-              className={estilos.campoBusqueda}
-              placeholder="Buscar título, artista o álbum"
-              aria-label="Buscar título, artista o álbum"
-              value={busqueda}
-              onChange={(e) => cambiarBusqueda(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape' && busqueda !== '') {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  cambiarBusqueda('')
-                }
+        <div className={estilos.segundaFila}>
+          {sel.activo ? (
+            <BarraSeleccion
+              ref={botonAplicar}
+              seleccionadas={seleccionadas.length}
+              fuera={fuera}
+              motivoInactivo={motivoAplicar}
+              cuentas={cuentasAcciones}
+              alAccion={ejecutarAccion}
+              alAplicar={abrirAplicarLote}
+              alSeleccionarVisibles={() => sel.anadir(seleccionablesVisibles())}
+              alQuitar={sel.vaciar}
+              alTerminar={() => {
+                focoPendiente.current = { en: 'seleccionar' }
+                sel.salir()
               }}
             />
-          </div>
+          ) : (
+            <div className={estilos.barraHerramientas}>
+              <ControlSegmentado
+                etiqueta="Filtrar canciones"
+                valor={filtro}
+                onCambio={setFiltro}
+                opciones={[
+                  { valor: 'todas', etiqueta: `Todas ${cuentas.todas}` },
+                  { valor: 'listas', etiqueta: `Listas ${cuentas.listas}` },
+                  { valor: 'borradores', etiqueta: `Borradores ${cuentas.borradores}` }
+                ]}
+              />
+              <BandejaPendientes
+                cuentas={contarBandeja(canciones)}
+                activa={casilla}
+                alAlternar={alternarCasilla}
+              />
+              <div className={estilos.finHerramientas}>
+                <MenuContextual
+                  etiqueta={BUS.agruparMenu}
+                  textoBoton={BUS.agrupar(agrupacion.etiqueta, agrupar === 'ninguno')}
+                  ariaBoton={`${BUS.agruparMenu}: ${agrupacion.etiqueta}`}
+                  items={AGRUPACIONES.map((a) => ({
+                    id: a.valor,
+                    etiqueta: a.etiqueta,
+                    marcado: a.valor === agrupar,
+                    alSeleccionar: () => setAgrupacion(a.valor)
+                  }))}
+                />
+                <Boton ref={botonSeleccionar} onClick={entrarSeleccion}>
+                  <Icono icono={SquareCheck} tamano={16} />
+                  {SEL.boton}
+                </Boton>
+              </div>
+            </div>
+          )}
         </div>
         {reanudacion.aviso && (
           <div className={estilos.avisosPrep}>
@@ -1217,37 +1289,24 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
             </AvisoEnLinea>
           </div>
         )}
-        <BandejaPendientes
-          cuentas={contarBandeja(canciones)}
-          activa={casilla}
-          alAlternar={alternarCasilla}
-        />
-        {sel.activo && (
-          <BarraSeleccion
-            ref={botonAplicar}
-            seleccionadas={seleccionadas.length}
-            fuera={fuera}
-            motivoInactivo={motivoAplicar}
-            cuentas={cuentasAcciones}
-            alAccion={ejecutarAccion}
-            alAplicar={abrirAplicarLote}
-            alSeleccionarVisibles={() => sel.anadir(seleccionablesVisibles())}
-            alQuitar={sel.vaciar}
-            alTerminar={() => {
-              focoPendiente.current = { en: 'seleccionar' }
-              sel.salir()
-            }}
-          />
-        )}
         {visibles.length === 0 ? (
-          <div className={estilos.sinResultados} role="status">
-            <p>{textoSinResultados(filtro, texto)}</p>
-            {texto !== '' && (
+          <div
+            className={estilos.sinResultados}
+            data-con-letra={enLetra.length > 0 || undefined}
+            role="status"
+          >
+            {enLetra.length > 0 && !sel.activo ? (
+              <p>{BUS.letraSolo(texto)}</p>
+            ) : (
+              !buscando && <p>{textoSinResultados(filtro, texto)}</p>
+            )}
+            {texto !== '' && enLetra.length === 0 && !buscando && (
               <div className={estilos.accionesVacio}>
                 <Boton
                   variante="fantasma"
                   onClick={() => {
                     cambiarBusqueda('')
+                    setReinicioBusqueda((n) => n + 1)
                     campoBusqueda.current?.focus()
                   }}
                 >
@@ -1315,6 +1374,7 @@ function VistaBiblioteca({ datos }: { datos: BibliotecaDatos }) {
             )}
           </div>
         )}
+        {!sel.activo && <ResultadosLetra key={texto} resultados={enLetra} acciones={acciones} />}
         {marcarRevision.dialogos}
         {ajustarFines.dialogo}
         {dialogo?.tipo === 'datos' && (

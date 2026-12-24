@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
-import { isAbsolute, join, normalize } from 'node:path'
+import { basename, isAbsolute, join, normalize } from 'node:path'
 import {
+  esRutaDeAudio,
   NOMBRES_PASO,
   claveTexto,
   crearIndiceCatalogo,
@@ -18,6 +19,9 @@ import {
   type SeleccionApariencia,
   type ValoresDatosIpc
 } from '../../shared'
+import type { CoincidenciaLetraIpc } from '../../shared/ipc'
+import { ajustarAudios, buscarAudio } from './audio'
+import { buscarEnLetras } from './buscarLetra'
 import { escribirJsonAtomico, flush, leerJson } from '../persistencia'
 import { registroNulo, type RegistroApp } from '../registro'
 import type { CancionIndice, PuertoCanciones, ResolucionCancion, ServicioTemas } from '../temas'
@@ -202,6 +206,14 @@ export class ServicioBiblioteca {
     }
   }
 
+  /** Búsqueda en la letra (propuesta 045), sobre las canciones ya en memoria. */
+  buscarEnLetra(texto: string): CoincidenciaLetraIpc[] {
+    const conCancion = [...this.indice].flatMap(([id, e]): [string, Cancion][] =>
+      e.cancion ? [[id, e.cancion]] : []
+    )
+    return buscarEnLetras(conCancion, texto)
+  }
+
   /** Resúmenes ordenados por `modificada` descendente. */
   listar(): ResumenCancion[] {
     return [...this.indice.values()]
@@ -281,12 +293,13 @@ export class ServicioBiblioteca {
   }
 
   /** La caché revalida el archivo en disco sin copiar la letra en cada lectura. */
-  tieneVozSeparada(id: string): boolean {
+  rutaVozSeparada(id: string): string | null {
     const cancion = this.indice.get(id)?.cancion
-    if (!cancion) return false
-    return cancion.pistas
-      ? cancion.pistas.voz === PISTAS_POR_DEFECTO[0]
-      : cancion.pasos.separacion.estado === 'completado'
+    if (!cancion) return null
+    if (cancion.pistas) {
+      return esRutaDeAudio('voz', cancion.pistas.voz) ? cancion.pistas.voz : null
+    }
+    return cancion.pasos.separacion.estado === 'completado' ? PISTAS_POR_DEFECTO[0]! : null
   }
 
   comprobarPistas(id: string): Promise<ResumenCancion | null> {
@@ -382,7 +395,7 @@ export class ServicioBiblioteca {
 
   /**
    * Sustituye la fuente de una canción cuyo paso `fuente` es `pendiente`/`error`/`interrumpido` y
-   * que aún no tiene `fuente/mezcla.flac` (el llamador comprueba que no hay trabajo vivo). Conserva
+   * que aún no tiene `fuente/mezcla.*` (el llamador comprueba que no hay trabajo vivo). Conserva
    * id, carpeta, estilo y letra. `cancion.json` se escribe al final: si algo falla antes, se borra
    * la mezcla movida y la canción queda como estaba.
    */
@@ -396,8 +409,8 @@ export class ServicioBiblioteca {
         )
       }
       const carpeta = this.carpetaCancion(id)
-      const destino = join(carpeta, 'fuente', 'mezcla.flac')
-      if (await existe(destino)) {
+      const destino = join(carpeta, 'fuente', basename(datos.mezclaOrigen))
+      if ((await buscarAudio(carpeta, 'mezcla')) !== null) {
         throw new ErrorBiblioteca('ARGUMENTOS_NO_VALIDOS', 'La canción ya tiene audio.')
       }
       const candidata = structuredClone(previa) as Cancion
@@ -808,7 +821,7 @@ export class ServicioBiblioteca {
       const ruta = rutaInterna(carpeta, cancion.fuente.miniatura)
       if (ruta && (await existe(ruta))) miniatura = ruta
     }
-    const sinMezcla = motivo === 'pistas' && !(await existe(join(carpeta, 'fuente', 'mezcla.flac')))
+    const sinMezcla = motivo === 'pistas' && (await buscarAudio(carpeta, 'mezcla')) === null
     return {
       resumen: resumirCancion(id, cancion, miniatura, motivo, sinMezcla, this.resolver(cancion)),
       cancion
@@ -879,6 +892,7 @@ export class ServicioBiblioteca {
     if (lectura.recuperadoDeBak) {
       this.registro.escribir('aviso', MODULO, `canción ${id} recuperada desde .bak`)
     }
+    cancion = await ajustarAudios(carpeta, cancion)
     if (interrumpir) cancion = await this.interrumpirEnCurso(carpeta, id, cancion)
 
     const motivo = await this.detectarDanada(carpeta, cancion)
@@ -889,7 +903,7 @@ export class ServicioBiblioteca {
       const ruta = rutaInterna(carpeta, cancion.fuente.miniatura)
       if (ruta && (await existe(ruta))) miniatura = ruta
     }
-    const sinMezcla = motivo === 'pistas' && !(await existe(join(carpeta, 'fuente', 'mezcla.flac')))
+    const sinMezcla = motivo === 'pistas' && (await buscarAudio(carpeta, 'mezcla')) === null
     return {
       resumen: resumirCancion(id, cancion, miniatura, motivo, sinMezcla, this.resolver(cancion)),
       cancion

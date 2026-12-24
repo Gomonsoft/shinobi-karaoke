@@ -493,7 +493,8 @@ def _borrar_restos(salida: Path) -> None:
     fuente = salida / "fuente"
     for resto in fuente.glob("descarga.*"):
         resto.unlink(missing_ok=True)
-    (fuente / "mezcla.flac.tmp").unlink(missing_ok=True)
+    for resto in fuente.glob("mezcla.*.tmp"):
+        resto.unlink(missing_ok=True)
 
 
 def _musica_de_la_descarga(fuente: FuenteYoutube) -> dict[str, Any] | None:
@@ -511,7 +512,7 @@ def _musica_de_la_descarga(fuente: FuenteYoutube) -> dict[str, Any] | None:
 
 
 def descargar_youtube(args: dict[str, Any], fuente: FuenteYoutube | None = None) -> None:
-    """Descarga el mejor audio y lo normaliza a `fuente/mezcla.flac` en el mismo trabajo."""
+    """Descarga el mejor audio y lo deja en `fuente/mezcla.<ext>` en el mismo trabajo."""
     url = args.get("url")
     salida_txt = args.get("salida")
     if not isinstance(url, str):

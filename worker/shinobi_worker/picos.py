@@ -26,15 +26,17 @@ def _ruta(args: dict[str, Any], clave: str) -> Path:
     return Path(valor)
 
 
-def _abrir_flac(fuente: BinaryIO) -> av.container.InputContainer:
+def _abrir(fuente: BinaryIO) -> av.container.InputContainer:
     try:
         cabecera = fuente.read(4)
         fuente.seek(0)
         if cabecera == b"fLaC":
             return av.open(fuente, format="flac")
+        if cabecera == b"OggS":
+            return av.open(fuente, format="ogg")
     except OSError as e:
         raise ErrorWorker("FORMATO_NO_SOPORTADO", "No se pudo abrir la pista de voz") from e
-    raise ErrorWorker("FORMATO_NO_SOPORTADO", "La pista de voz no es FLAC")
+    raise ErrorWorker("FORMATO_NO_SOPORTADO", "La pista de voz no es FLAC ni Opus")
 
 
 def _escribir_base(entrada: Path, destino: BinaryIO) -> tuple[int, int, int]:
@@ -44,7 +46,7 @@ def _escribir_base(entrada: Path, destino: BinaryIO) -> tuple[int, int, int]:
     except OSError as e:
         raise ErrorWorker("FORMATO_NO_SOPORTADO", "No se pudo abrir la pista de voz") from e
 
-    with fuente, _abrir_flac(fuente) as contenedor:
+    with fuente, _abrir(fuente) as contenedor:
         pista = next(iter(contenedor.streams.audio), None)
         if pista is None or not pista.sample_rate or pista.sample_rate < _BLOQUES_POR_SEGUNDO:
             raise ErrorWorker(

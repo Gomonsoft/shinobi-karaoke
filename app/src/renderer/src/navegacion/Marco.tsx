@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Mic, Plus, Settings } from 'lucide-react'
 import { Boton } from '../componentes/Boton'
 import { BotonIcono } from '../componentes/BotonIcono'
@@ -7,6 +7,7 @@ import { hayPunto } from '../vistas/acerca/modeloActualizaciones'
 import { AJACT } from '../vistas/acerca/textosActualizaciones'
 import { useActualizaciones } from '../vistas/acerca/useActualizaciones'
 import { IndicadorSesion } from '../sesion/IndicadorSesion'
+import { HuecosBarraContexto } from './huecosBarra'
 import { IndicadorActividad } from './IndicadorActividad'
 import { claveVista, vistaAjustesDesde, VISTAS_SIN_BARRA, useNavegacion } from './estado'
 import estilos from './marco.module.css'
@@ -24,6 +25,9 @@ interface MarcoProps {
 export function Marco({ bibliotecaVacia, children }: MarcoProps) {
   const { vista, ir } = useNavegacion()
   const main = useRef<HTMLElement>(null)
+  const [centro, setCentro] = useState<HTMLElement | null>(null)
+  const [huecoAcciones, setHuecoAcciones] = useState<HTMLElement | null>(null)
+  const huecos = useMemo(() => ({ centro, acciones: huecoAcciones }), [centro, huecoAcciones])
   const conBarra = !VISTAS_SIN_BARRA.includes(vista.tipo)
   const clave = claveVista(vista)
   const primera = useRef(true)
@@ -63,8 +67,9 @@ export function Marco({ bibliotecaVacia, children }: MarcoProps) {
             <Icono icono={Mic} />
             Shinobi Karaoke
           </button>
-          <div className={estilos.contexto} />
+          <div ref={setCentro} className={estilos.contexto} />
           <div className={estilos.acciones}>
+            <div ref={setHuecoAcciones} className={estilos.huecoAcciones} />
             <IndicadorSesion />
             <IndicadorActividad />
             <span className={estilos.envoltorioAjustes}>
@@ -97,7 +102,7 @@ export function Marco({ bibliotecaVacia, children }: MarcoProps) {
               : estilos.contenidoCompleto
         }
       >
-        {children}
+        <HuecosBarraContexto.Provider value={huecos}>{children}</HuecosBarraContexto.Provider>
       </main>
     </>
   )

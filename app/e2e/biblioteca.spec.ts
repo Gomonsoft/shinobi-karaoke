@@ -143,12 +143,13 @@ test('la preparación se ve: insignia, línea de paso, bandeja y «Probar»', as
       /Lista para revisar\. Letra elegida automáticamente\./
     )
     // La semilla ya trae otra «Lista para revisar» (la 15, LRCLIB sincronizada): con la 6, son dos.
-    const bandeja = v.getByRole('group', { name: 'Pendientes de ti:' })
-    const filtro = bandeja.getByRole('button', { name: '2 listas para revisar' })
-    await expect(filtro).toBeVisible()
-    await filtro.click()
+    const elegir = async (boton: RegExp): Promise<void> => {
+      await v.getByRole('button', { name: boton }).click()
+      await v.getByRole('menuitemradio', { name: '2 listas para revisar' }).click()
+    }
+    await elegir(/^Pendientes de ti: \d+$/)
     await expect(v.getByRole('article')).toHaveCount(2)
-    await filtro.click()
+    await elegir(/^2 listas para revisar/)
 
     // «Probar» abre el reproductor sin cambiar el estado; al salir, el toast ofrece marcarla.
     await revisar.getByRole('button', { name: /^Probar/ }).click()
@@ -190,6 +191,44 @@ test('una «Lista para revisar» sin registro muestra su recuento y main no escr
       /(\d+ líneas? por revisar|Sin líneas dudosas)/
     )
     expect(readFileSync(ruta, 'utf8')).toBe(antes)
+  } finally {
+    await app.close()
+  }
+})
+
+test('buscador (propuesta 045): sigue a la vista al bajar, y un verso encuentra su canción aparte', async () => {
+  const datos = crearTemporal('bib-buscador')
+  await sembrar(datos)
+  const app = await lanzar(datos)
+  try {
+    const v = await app.firstWindow()
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]!.setContentSize(1280, 720)
+    )
+    const campo = v.getByRole('searchbox')
+    const tarjetas = v.getByRole('article')
+    await expect(tarjetas).toHaveCount(20)
+
+    // BUS-1: al final de la página, campo y filtros siguen dentro, y no tapan la tarjeta enfocada.
+    await tarjetas.last().scrollIntoViewIfNeeded()
+    await expect(campo).toBeInViewport({ ratio: 1 })
+    await expect(v.getByRole('button', { name: /^Agrupar por/ })).toBeInViewport({ ratio: 1 })
+    await tarjetas.first().evaluate((e) => (e as HTMLElement).focus())
+    const [arriba, bajoFilas] = await v.evaluate(() => [
+      document.activeElement!.getBoundingClientRect().top,
+      document.querySelector('[role="radiogroup"]')!.getBoundingClientRect().bottom
+    ])
+    expect(arriba!).toBeGreaterThanOrEqual(bajoFilas!)
+
+    // BUS-2: el verso no está en ningún título; la fila abre el reproductor.
+    await tarjetas.last().scrollIntoViewIfNeeded()
+    await campo.fill('PRIMERA linea')
+    const letra = v.getByRole('region', { name: /^En la letra/ })
+    await expect(letra).toBeInViewport()
+    await expect(tarjetas).toHaveCount(0)
+    await letra.getByRole('button', { name: /^Reproducir «Canción lista»/ }).click()
+    const reproductor = v.getByRole('dialog', { name: 'Reproductor de «Canción lista»' })
+    await expect(reproductor).toBeVisible()
   } finally {
     await app.close()
   }

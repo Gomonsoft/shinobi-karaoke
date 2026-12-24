@@ -27,6 +27,7 @@ import {
   type RequisitosRuntimeIpc,
   type MetadatosEditables,
   type OrigenMetadatos,
+  type CoincidenciaLetraIpc,
   type ValoresDatosIpc,
   type BusquedaLetra,
   type ResultadoBusquedaLetra,
@@ -71,6 +72,7 @@ import type { ServicioSesion } from '../sesion/servicio'
 import type { ServicioExportacion } from '../exportacion/servicio'
 import type { ServicioActualizaciones } from '../actualizaciones'
 import type { ExportadorLrc } from '../letras/exportarLrc'
+import type { ServicioAlmacenamiento } from '../almacenamiento/servicio'
 import type { ServicioCopias } from '../copias'
 
 /** Subconjuntos de los servicios que usa la IPC (se simulan en los tests). */
@@ -79,6 +81,7 @@ export interface BibliotecaIpc {
   obtener(id: string): Cancion | null
   /** Artistas y álbumes existentes con su número de canciones (índice en memoria). */
   valoresDatos(): ValoresDatosIpc
+  buscarEnLetra(texto: string): CoincidenciaLetraIpc[]
   actualizar(
     id: string,
     cambio: {
@@ -349,6 +352,8 @@ export interface DependenciasIpc {
   /** Acciones por lotes de la Biblioteca (0318); ausente, sus canales responden `ERROR_INTERNO`. */
   lotes?: LotesIpc
   copias?: CopiasIpc
+  /** «Liberar espacio» (ADR 0032). */
+  almacenamiento?: Pick<ServicioAlmacenamiento, 'estado' | 'liberar' | 'detener'>
   /** Solicitud de cierre sin responder (la pregunta el renderer al montar su diálogo de cierre). */
   solicitudCierrePendiente?(): import('../../shared/sesion').SolicitudCierreIpc | null
   preparacion?: PreparacionIpc
@@ -564,6 +569,11 @@ export function crearManejadores(deps: DependenciasIpc): Record<CanalInvocable, 
     return deps.copias
   }
 
+  const almacenamiento = (): NonNullable<DependenciasIpc['almacenamiento']> => {
+    if (!deps.almacenamiento) throw new Error('El almacenamiento no está disponible.')
+    return deps.almacenamiento
+  }
+
   const exportacion = (): ExportacionServicioIpc => {
     if (!deps.exportacion) throw new Error('El servicio de exportación no está disponible.')
     return deps.exportacion
@@ -754,6 +764,15 @@ export function crearManejadores(deps: DependenciasIpc): Record<CanalInvocable, 
     [CANALES.copias.origenDesdeRuta]: envolver(CANALES.copias.origenDesdeRuta, ({ ruta }) =>
       copias().origenDesdeRuta(ruta)
     ),
+    [CANALES.almacenamiento.estado]: envolver(CANALES.almacenamiento.estado, () =>
+      almacenamiento().estado()
+    ),
+    [CANALES.almacenamiento.liberar]: envolver(CANALES.almacenamiento.liberar, () =>
+      almacenamiento().liberar()
+    ),
+    [CANALES.almacenamiento.detener]: envolver(CANALES.almacenamiento.detener, () =>
+      almacenamiento().detener()
+    ),
     [CANALES.copias.cancelar]: envolver(CANALES.copias.cancelar, ({ trabajoId }) =>
       copias().cancelar(trabajoId)
     ),
@@ -806,6 +825,9 @@ export function crearManejadores(deps: DependenciasIpc): Record<CanalInvocable, 
     ),
     [CANALES.biblioteca.valoresDatos]: envolver(CANALES.biblioteca.valoresDatos, () =>
       biblioteca.valoresDatos()
+    ),
+    [CANALES.biblioteca.buscarEnLetra]: envolver(CANALES.biblioteca.buscarEnLetra, (texto) =>
+      biblioteca.buscarEnLetra(texto)
     ),
     [CANALES.biblioteca.actualizarMetadatos]: envolver(
       CANALES.biblioteca.actualizarMetadatos,

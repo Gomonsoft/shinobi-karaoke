@@ -1,3 +1,5 @@
+export * from './audio'
+export * from './busqueda'
 export * from './errores'
 export * from './estilo'
 export * from './fuentes'

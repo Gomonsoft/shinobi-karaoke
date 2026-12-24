@@ -23,6 +23,7 @@ import { ENTORNO_LRCLIB_URL } from '@shared/letrasBusqueda'
 import { hashCorto, identificador, lineaVersion, numeroVisible } from '@shared/compilacion'
 import { ID_APP_WINDOWS, ID_APP_WINDOWS_DESARROLLO, TITULO_APP } from '@shared/titulo'
 import { ServicioBiblioteca, ServicioLotes } from './biblioteca'
+import { ServicioAlmacenamiento } from './almacenamiento/servicio'
 import { ServicioCopias } from './copias'
 import { ExportadorLrc } from './letras/exportarLrc'
 import {
@@ -163,6 +164,8 @@ export let servicioSeparacion: ServicioSeparacion | null = null
 let servicioPicos: ServicioPicos | null = null
 /** Paquetes de canción y copias de seguridad (ADR 0027). */
 let servicioCopias: ServicioCopias<BrowserWindow | null> | null = null
+/** «Liberar espacio» (ADR 0032). */
+let servicioAlmacenamiento: ServicioAlmacenamiento | null = null
 /** Exportar la letra a `.lrc` (ADR 0027 §4). */
 let exportadorLrc: ExportadorLrc<BrowserWindow | null> | null = null
 let busquedaLetras: BusquedaLetras | null = null
@@ -255,7 +258,9 @@ const fuentesDeCierre = (intencion: IntencionCierre): FuentesEnCurso => ({
   hayTrabajos: () =>
     (gestorTrabajos?.hayPendientes() ?? false) ||
     // Un paquete o una copia en curso se cancela al salir (en macOS, cerrar la ventana no sale).
-    (!cierraSoloLaVentana(intencion) && (servicioCopias?.hayTrabajos() ?? false)),
+    (!cierraSoloLaVentana(intencion) &&
+      ((servicioCopias?.hayTrabajos() ?? false) ||
+        (servicioAlmacenamiento?.hayEnCurso() ?? false))),
   guardadoPendiente: () => guardadoEditorPendiente,
   sesionActiva: () => servicioSesion?.sesionActiva() ?? false,
   colaNoVacia: () => !cierraSoloLaVentana(intencion) && (servicioSesion?.colaNoVacia() ?? false),
@@ -582,7 +587,7 @@ if (instanciaUnica)
       })
       servicioPicos = new ServicioPicos({
         dirBiblioteca: join(rutaDatos(), 'biblioteca'),
-        tieneVoz: (id) => servicioBiblioteca?.tieneVozSeparada(id) ?? false,
+        rutaVoz: (id) => servicioBiblioteca?.rutaVozSeparada(id) ?? null,
         ejecutar,
         alListos: (id) => {
           recuentoRevision?.recalcular(id)
@@ -1195,6 +1200,28 @@ if (instanciaUnica)
         emitirProgreso: (p) => aPrincipal(CANALES.eventos.bibliotecaProgresoLote, p),
         registrar: (mensaje) => registro.escribir('error', 'biblioteca', mensaje)
       })
+      const almacenamiento = new ServicioAlmacenamiento({
+        dirBiblioteca: join(rutaDatos(), 'biblioteca'),
+        biblioteca: bibliotecaDeLotes,
+        ejecutar,
+        ocupada: (id) => trabajosDe(id) > 0 || (sesionDeLotes?.cancionActiva(id) ?? false),
+        hayCopias: () => servicioCopias?.hayTrabajos() ?? false,
+        duranteCambio: (id, cambiar) => servicioPicos?.duranteCambio(id, cambiar) ?? cambiar(),
+        alCambiarVoz: (id) => servicioPicos?.generarTrasSeparar(id) ?? Promise.resolve(),
+        libreBytes: () =>
+          statfs(rutaDatos()).then(
+            (s) => Number(s.bavail) * Number(s.bsize),
+            () => null
+          ),
+        emitir: (p) => aPrincipal(CANALES.eventos.almacenamientoCambio, p),
+        registrar: (nivel, mensaje) => registro.escribir(nivel, 'almacenamiento', mensaje)
+      })
+      servicioAlmacenamiento = almacenamiento
+      await almacenamiento
+        .limpiarAlArrancar()
+        .catch((e: unknown) =>
+          registro.escribir('aviso', 'almacenamiento', `limpieza al arrancar: ${String(e)}`)
+        )
       registrarIpc(
         ipcMain,
         {
@@ -1207,6 +1234,7 @@ if (instanciaUnica)
           exportacion: servicioExportacion,
           ...(exportadorLrc ? { lrc: exportadorLrc } : {}),
           ...(servicioCopias ? { copias: servicioCopias } : {}),
+          almacenamiento,
           ventanaExportacion: () => ventanaExportacionVigente,
           ...(servicioTemas ? { temas: servicioTemas } : {}),
           ventana: modoReproductor,
@@ -1364,6 +1392,8 @@ app.on('before-quit', (evento) => {
     servicioExportacion?.cerrar(),
     // Cancela los paquetes y copias en curso: su temporal se borra y el archivo anterior queda intacto.
     servicioCopias?.cerrar(),
+    // «Liberar espacio» deja entera la canción en curso y sigue otro día.
+    servicioAlmacenamiento?.detener(),
     servicioPicos?.cerrar(),
     Promise.resolve(servicioTemas?.cerrar()),
     // "Volver a Calidad" y Rápido sueltos: se abortan sin preguntar y queda el `.descarga` (0057).

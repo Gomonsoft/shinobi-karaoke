@@ -645,6 +645,8 @@ test.describe('comprobar la letra con la voz (feature 4)', () => {
     c.pasos.letra = { estado: 'completado', actualizado: '2026-11-22T10:00:00Z', error: null }
     writeFileSync(ruta, JSON.stringify(c, null, 2))
     await conApp(d, async (v) => {
+      // Con la vista montada: un aviso emitido antes de que el renderer escuche se pierde.
+      await expect(v.getByRole('heading', { level: 1, name: /Biblioteca/ })).toBeVisible()
       // Los picos aún no existen: pedirlos los genera y, al quedar listos, main comprueba la letra.
       await v.evaluate(async (id) => {
         const api = (globalThis as unknown as { shinobi: ApiShinobiLetras }).shinobi
