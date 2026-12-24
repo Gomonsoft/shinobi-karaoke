@@ -5,7 +5,7 @@ import type { RegistroApp } from '../registro'
 
 /** Cliente HTTP de bajo nivel de LRCLIB (0081; ADR 0005 Decisión §1 y Revisión 2026-11-05). */
 
-export const URL_PROYECTO = 'https://github.com/Gomonsoft/shinobi-karaoke'
+export const URL_PROYECTO = 'https://github.com/shinobi-karaoke/shinobi-karaoke'
 export const SEPARACION_MIN_MS = 250
 /**
  * Entre dos peticiones de la cola automática (ADR 0025 §4): como mucho 40 por minuto, por debajo de

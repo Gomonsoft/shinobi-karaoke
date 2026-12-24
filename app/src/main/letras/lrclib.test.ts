@@ -80,7 +80,7 @@ describe('cliente LRCLIB con fetch falso', () => {
     expect(init.method).toBe('GET')
     expect(init.credentials).toBe('omit')
     expect(init.headers).toEqual({
-      'User-Agent': 'ShinobiKaraoke/1.2.3 (https://github.com/Gomonsoft/shinobi-karaoke)',
+      'User-Agent': 'ShinobiKaraoke/1.2.3 (https://github.com/shinobi-karaoke/shinobi-karaoke)',
       Accept: 'application/json'
     })
     expect(Object.keys(init).sort()).toEqual(['credentials', 'headers', 'method', 'signal'])
@@ -378,7 +378,7 @@ describe('integración con servidor HTTP local (fetch de Node)', () => {
     expect(await c.porId(404, señalLibre())).toBeNull()
     const h = vistas[0]!
     expect(h['user-agent']).toBe(
-      'ShinobiKaraoke/1.2.3 (https://github.com/Gomonsoft/shinobi-karaoke)'
+      'ShinobiKaraoke/1.2.3 (https://github.com/shinobi-karaoke/shinobi-karaoke)'
     )
     expect(h['accept']).toBe('application/json')
     for (const k of ['cookie', 'referer', 'authorization', 'lrclib-app-id']) {

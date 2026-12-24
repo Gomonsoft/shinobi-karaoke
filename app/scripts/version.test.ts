@@ -126,7 +126,7 @@ describe('subir y comprobar sobre copias de los archivos reales', () => {
 })
 
 describe('sexto sitio: enlaces del README e INSTALAR.md', () => {
-  const BASE = 'https://github.com/Gomonsoft/shinobi-karaoke/releases'
+  const BASE = 'https://github.com/shinobi-karaoke/shinobi-karaoke/releases'
   const readmeEjemplo = (v: string): string =>
     [
       '# Ejemplo',

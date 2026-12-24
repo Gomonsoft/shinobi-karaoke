@@ -16,9 +16,9 @@ Los Mac con procesador Intel no son compatibles por ahora. Tampoco los equipos c
 
 Shinobi Karaoke es gratuito y de código abierto. Windows y macOS reconocen a los desarrolladores mediante una firma digital que normalmente se paga, y todavía no la tenemos. Por eso tu sistema te mostrará un aviso la primera vez. Es normal. Te explicamos cómo continuar.
 
-El aviso significa que tu sistema **no puede comprobar quién ha creado el programa**; no significa que haya encontrado un virus. Aun así, continúa solo si lo has descargado desde la [página oficial del proyecto](https://github.com/Gomonsoft/shinobi-karaoke/releases). Si lo has recibido por otro camino, no lo abras.
+El aviso significa que tu sistema **no puede comprobar quién ha creado el programa**; no significa que haya encontrado un virus. Aun así, continúa solo si lo has descargado desde la [página oficial del proyecto](https://github.com/shinobi-karaoke/shinobi-karaoke/releases). Si lo has recibido por otro camino, no lo abras.
 
-Si tu sistema dice que ha **detectado software malicioso**, o mueve la app a la papelera él mismo, no sigas adelante y [cuéntanoslo](https://github.com/Gomonsoft/shinobi-karaoke/issues).
+Si tu sistema dice que ha **detectado software malicioso**, o mueve la app a la papelera él mismo, no sigas adelante y [cuéntanoslo](https://github.com/shinobi-karaoke/shinobi-karaoke/issues).
 
 Linux no pide esta firma. Si en el futuro firmamos los instaladores de algún sistema, quitaremos de aquí sus pasos.
 
@@ -26,8 +26,8 @@ Linux no pide esta firma. Si en el futuro firmamos los instaladores de algún si
 
 Antes incluso de abrir el archivo, el navegador puede detener la descarga porque pocas personas han descargado todavía este instalador y no está firmado. **Mira qué palabra usa:**
 
-- **«Poco común», «no se descarga con frecuencia» o «sospechoso»:** el navegador no conoce el archivo, nada más. Si lo has descargado desde la [página oficial del proyecto](https://github.com/Gomonsoft/shinobi-karaoke/releases), puedes conservarlo.
-- **«Peligroso», «virus» o «malware»:** el navegador ha encontrado algo malo en el archivo. **No lo conserves** y [cuéntanoslo](https://github.com/Gomonsoft/shinobi-karaoke/issues).
+- **«Poco común», «no se descarga con frecuencia» o «sospechoso»:** el navegador no conoce el archivo, nada más. Si lo has descargado desde la [página oficial del proyecto](https://github.com/shinobi-karaoke/shinobi-karaoke/releases), puedes conservarlo.
+- **«Peligroso», «virus» o «malware»:** el navegador ha encontrado algo malo en el archivo. **No lo conserves** y [cuéntanoslo](https://github.com/shinobi-karaoke/shinobi-karaoke/issues).
 
 **En Chrome:** abre el panel de descargas (el icono de la flecha hacia abajo, arriba a la derecha; o pulsa Ctrl + J, en Mac Cmd + Mayús + J). Junto al archivo bloqueado, pulsa el botón para descargarlo igualmente, por ejemplo **Descargar archivo sospechoso** o **Conservar**. Si Chrome te pide confirmarlo, vuelve a pulsarlo.
 
@@ -137,19 +137,19 @@ Para desactivarlo, entra en **Ajustes → Acerca de** y desmarca **Avisarme cuan
 
 - **macOS dice que la app no es compatible con este Mac (o no se abre en absoluto):** abre el menú Apple → **Acerca de este Mac** (o **Acerca de esta Mac**).
   - Si pone **Chip**: tu versión de macOS es demasiado antigua. Actualízala gratis, como explica Apple en [Actualizar macOS en el Mac](https://support.apple.com/es-es/108382), y vuelve a abrir la app.
-  - Si pone **Procesador** (Intel…): tu Mac no es compatible; Shinobi Karaoke solo funciona, por ahora, en Mac con chip Apple. Puedes pedir que lo soportemos en las [incidencias del proyecto](https://github.com/Gomonsoft/shinobi-karaoke/issues).
+  - Si pone **Procesador** (Intel…): tu Mac no es compatible; Shinobi Karaoke solo funciona, por ahora, en Mac con chip Apple. Puedes pedir que lo soportemos en las [incidencias del proyecto](https://github.com/shinobi-karaoke/shinobi-karaoke/issues).
 - **La app se abre pero dice «Necesitas actualizar macOS»:** tu Mac tiene chip Apple pero una versión de macOS anterior a la 14. Actualízalo gratis y vuelve a abrir la app. Apple lo explica en [Actualizar macOS en el Mac](https://support.apple.com/es-es/108382).
 - **No encuentro «Abrir igualmente»:** el botón solo aparece durante una hora, más o menos, después de intentar abrir la app. Vuelve a abrirla desde **Aplicaciones**, pulsa **Aceptar** (o **Listo**) y entra de nuevo en **Privacidad y seguridad**.
-- **macOS dice que la app está dañada:** vuelve a descargarla desde la página oficial, por si la descarga falló. Si se repite, [cuéntanoslo](https://github.com/Gomonsoft/shinobi-karaoke/issues).
+- **macOS dice que la app está dañada:** vuelve a descargarla desde la página oficial, por si la descarga falló. Si se repite, [cuéntanoslo](https://github.com/shinobi-karaoke/shinobi-karaoke/issues).
 
 ### En Linux
 
-- **El AppImage no abre:** prueba el archivo `.deb` si tu sistema lo admite y, si no, [cuéntanoslo](https://github.com/Gomonsoft/shinobi-karaoke/issues).
+- **El AppImage no abre:** prueba el archivo `.deb` si tu sistema lo admite y, si no, [cuéntanoslo](https://github.com/shinobi-karaoke/shinobi-karaoke/issues).
 - **La app dice «Tu equipo no es compatible todavía»:** tu equipo tiene un procesador ARM, y por ahora solo funciona en los de 64 bits (x64).
 
 ### Si nada de esto te ayuda
 
-Abre una [incidencia](https://github.com/Gomonsoft/shinobi-karaoke/issues) y cuéntanos qué sistema usas, qué archivo descargaste y qué mensaje ves. Si la app llega a abrirse, pulsa **Copiar detalles** y pégalos en la incidencia.
+Abre una [incidencia](https://github.com/shinobi-karaoke/shinobi-karaoke/issues) y cuéntanos qué sistema usas, qué archivo descargaste y qué mensaje ves. Si la app llega a abrirse, pulsa **Copiar detalles** y pégalos en la incidencia.
 
 ## Desinstalar
 

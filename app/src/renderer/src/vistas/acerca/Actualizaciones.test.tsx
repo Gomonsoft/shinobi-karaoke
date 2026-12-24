@@ -16,7 +16,7 @@ const info: InfoSistema = {
   plataforma: 'win32',
   youtube: true
 }
-const BASE = 'https://github.com/Gomonsoft/shinobi-karaoke/releases'
+const BASE = 'https://github.com/shinobi-karaoke/shinobi-karaoke/releases'
 const NUEVA = {
   version: '0.2.2-alpha.2',
   publicada: '2026-11-25T18:00:00Z',

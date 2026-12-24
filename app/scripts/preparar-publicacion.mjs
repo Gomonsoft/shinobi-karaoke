@@ -259,7 +259,7 @@ export function componerCuerpoDesarrollo({
 }) {
   const hash = sha.slice(0, 7)
   const desde = anterior
-    ? `[${anterior.slice(0, 7)}…${hash}](https://github.com/Gomonsoft/shinobi-karaoke/compare/${anterior}...${sha})`
+    ? `[${anterior.slice(0, 7)}…${hash}](https://github.com/shinobi-karaoke/shinobi-karaoke/compare/${anterior}...${sha})`
     : 'Es la primera compilación de este canal.'
   const valores = {
     NUMERO: compilacion,

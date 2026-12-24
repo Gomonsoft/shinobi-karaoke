@@ -35,6 +35,7 @@ Procedimientos detallados (en Claude Code son skills; con otra herramienta, lee 
 - **Tecnologías**: ninguna librería, servicio ni patrón fuera de los ADR aceptados. Si hace falta uno, primero su ADR.
 - **Interfaz**: antes de implementarla debe existir su spec en `docs/ux/`.
 - **Datos**: nunca escribas en la carpeta de datos real del usuario ni copies letras reales al repositorio. Las pruebas usan copias temporales o la semilla; los fixtures, solo audio generado y letras inventadas.
+- **Notas propias**: borradores, referencias a productos ajenos y valoraciones legales van en `notas-locales/`, que git ignora. En `docs/` solo entra la función, sin nombrar ni enlazar esos productos. Nada del repositorio puede depender de esa carpeta. No guardes ahí claves ni contraseñas.
 - **Seguridad de Electron** (ADR 0008): todo lo que llega por IPC se valida con Zod en main; el renderer nunca recibe rutas absolutas (usa `shinobi-media://`); la app empaquetada ignora las variables `SHINOBI_*`, salvo `SHINOBI_DATOS`.
 - **Archivos compartidos** (`shared/ipc.ts`, `shared/canales.ts`, `preload/index.ts`, `main/index.ts`, `main/ipc/handlers.ts`, `renderer/src/App.tsx`): cambios mínimos y aditivos.
 - **No formatees globalmente** (`npm run format`, `ruff format .`): solo los archivos que tocas.
@@ -67,7 +68,7 @@ uv run pytest                             # sin red ni descargas
 - Las pruebas con red son opt-in: `SHINOBI_TESTS_RED=1` (Vitest/Playwright) y `-m red` / `-m pesado` (pytest).
 
 ## Documentación en un repositorio aparte
-`docs/` es un submódulo: [`Gomonsoft/shinobidocs`](https://github.com/Gomonsoft/shinobidocs). Toda la documentación generada va ahí.
+`docs/` es un submódulo: [`shinobi-karaoke/shinobidocs`](https://github.com/shinobi-karaoke/shinobidocs). Toda la documentación generada va ahí.
 - Si `docs/` está vacío: `git submodule update --init`.
 - Un cambio de documentación son dos commits, en este orden (no es permiso para hacerlos): primero dentro de `docs/`, en la rama `feature/<nombre>` de shinobidocs, y después `git add docs` aquí, junto con el código al que acompaña. La rama de `docs/` se fusiona en su `main` antes de fusionar la feature en `develop`. Detalle en `docs/workflow.md` («Dos repositorios»).
 - El puntero de `develop` y `main` apunta siempre a un commit ya subido de `main` de shinobidocs.

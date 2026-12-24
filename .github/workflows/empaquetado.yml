@@ -266,11 +266,7 @@ jobs:
             forma: NSIS
             archivo: Shinobi-Karaoke-Windows-x64.exe
             informativa: false
-          - os: macos-latest
-            so: macos
-            forma: DMG
-            archivo: Shinobi-Karaoke-Mac-chip-Apple.dmg
-            informativa: false
+          # Un solo Mac: «Construir» ya arranca la app en macos-latest y GitHub da pocas máquinas Mac.
           - os: macos-15
             so: macos
             forma: DMG

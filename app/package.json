@@ -7,8 +7,8 @@
     "name": "Gomonsoft",
     "email": "contacto@gomonsoft.com"
   },
-  "homepage": "https://github.com/Gomonsoft/shinobi-karaoke",
-  "repository": "https://github.com/Gomonsoft/shinobi-karaoke",
+  "homepage": "https://github.com/shinobi-karaoke/shinobi-karaoke",
+  "repository": "https://github.com/shinobi-karaoke/shinobi-karaoke",
   "desktopName": "shinobi-karaoke.desktop",
   "private": true,
   "main": "./out/main/index.js",

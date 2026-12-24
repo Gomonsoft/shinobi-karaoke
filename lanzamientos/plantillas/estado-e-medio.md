@@ -14,7 +14,7 @@ Textos finales de la [spec 09](../../docs/ux/09-descarga-e-instalacion.md) §1.1
 ```markdown
 ## Descargar
 
-**Última versión: {VERSION}, versión preliminar.** Es una versión de prueba: ya se puede instalar, pero puede tener errores y algunas cosas cambiarán antes de la primera versión estable. [Novedades de {VERSION}](https://github.com/Gomonsoft/shinobi-karaoke/releases/tag/v{VERSION})
+**Última versión: {VERSION}, versión preliminar.** Es una versión de prueba: ya se puede instalar, pero puede tener errores y algunas cosas cambiarán antes de la primera versión estable. [Novedades de {VERSION}](https://github.com/shinobi-karaoke/shinobi-karaoke/releases/tag/v{VERSION})
 
 **Requisitos:** Windows 10/11 de 64 bits, Mac con chip Apple y macOS 14 o posterior, o Linux de 64 bits · 8 GB de RAM · entre 4 y 10 GB libres según tu equipo (más unos 100 MB por canción) · conexión a internet la primera vez
 
@@ -22,13 +22,13 @@ Los Mac con procesador Intel no son compatibles por ahora. Tampoco los equipos c
 
 ### Windows
 
-[![Descargar para Windows](lanzamientos/descarga/descargar-windows.svg)](https://github.com/Gomonsoft/shinobi-karaoke/releases/download/v{VERSION}/Shinobi-Karaoke-Windows-x64.exe)
+[![Descargar para Windows](lanzamientos/descarga/descargar-windows.svg)](https://github.com/shinobi-karaoke/shinobi-karaoke/releases/download/v{VERSION}/Shinobi-Karaoke-Windows-x64.exe)
 
 Para Windows 10 u 11 de 64 bits.
 
 ### Mac
 
-[![Descargar para Mac con chip Apple](lanzamientos/descarga/descargar-mac.svg)](https://github.com/Gomonsoft/shinobi-karaoke/releases/download/v{VERSION}/Shinobi-Karaoke-Mac-chip-Apple.dmg)
+[![Descargar para Mac con chip Apple](lanzamientos/descarga/descargar-mac.svg)](https://github.com/shinobi-karaoke/shinobi-karaoke/releases/download/v{VERSION}/Shinobi-Karaoke-Mac-chip-Apple.dmg)
 
 Para Mac con chip Apple (M1 o posterior) y macOS 14 Sonoma o posterior. Los Mac con procesador Intel no son compatibles por ahora.
 
@@ -38,16 +38,16 @@ Para Mac con chip Apple (M1 o posterior) y macOS 14 Sonoma o posterior. Los Mac 
 
 Para Linux de 64 bits (x64). Elige uno de los dos:
 
-[![Descargar .deb para Ubuntu, Debian y Linux Mint](lanzamientos/descarga/descargar-deb.svg)](https://github.com/Gomonsoft/shinobi-karaoke/releases/download/v{VERSION}/shinobi-karaoke-linux-x64.deb)
+[![Descargar .deb para Ubuntu, Debian y Linux Mint](lanzamientos/descarga/descargar-deb.svg)](https://github.com/shinobi-karaoke/shinobi-karaoke/releases/download/v{VERSION}/shinobi-karaoke-linux-x64.deb)
 
-[![Descargar AppImage para otras distribuciones de Linux](lanzamientos/descarga/descargar-appimage.svg)](https://github.com/Gomonsoft/shinobi-karaoke/releases/download/v{VERSION}/Shinobi-Karaoke-Linux-x64.AppImage)
+[![Descargar AppImage para otras distribuciones de Linux](lanzamientos/descarga/descargar-appimage.svg)](https://github.com/shinobi-karaoke/shinobi-karaoke/releases/download/v{VERSION}/Shinobi-Karaoke-Linux-x64.AppImage)
 
 El `.deb` se instala como cualquier otro programa y te pedirá tu contraseña. El AppImage no se instala: es un solo archivo que se abre directamente.
 
 ### Cómo instalarla
 
 1. Pulsa el botón de tu sistema.
-2. Si tu navegador avisa de que el archivo es **poco común** o **sospechoso**, elige conservarlo: pasa porque la app es nueva y no está firmada. Si dice que es **peligroso** o que tiene un **virus**, no lo abras y [cuéntanoslo](https://github.com/Gomonsoft/shinobi-karaoke/issues).
+2. Si tu navegador avisa de que el archivo es **poco común** o **sospechoso**, elige conservarlo: pasa porque la app es nueva y no está firmada. Si dice que es **peligroso** o que tiene un **virus**, no lo abras y [cuéntanoslo](https://github.com/shinobi-karaoke/shinobi-karaoke/issues).
 3. Abre el archivo descargado. En Windows y Mac, la primera vez tu sistema te avisará: sigue los pasos de la guía para [Windows](INSTALAR.md#windows), [Mac](INSTALAR.md#mac-con-chip-apple) o [Linux](INSTALAR.md#linux).
 4. Al abrir Shinobi Karaoke por primera vez, pulsa **Preparar Shinobi Karaoke**. Descarga el motor de audio una sola vez (entre 1 y 6 GB, según tu equipo).
 
@@ -55,13 +55,13 @@ Si ya tienes canciones, haz una copia antes de instalar otra versión: en la app
 
 **¿Ya la tienes instalada?** La app te avisa cuando hay una versión nueva, en **Ajustes → Acerca de**, y te lleva a su descarga. No se actualiza sola: mira [cómo actualizar](INSTALAR.md#actualizar-a-una-versión-nueva).
 
-> **Descarga Shinobi Karaoke solo desde aquí o desde su [página de versiones](https://github.com/Gomonsoft/shinobi-karaoke/releases).** Es gratis: si te lo cobran o te lo envían por otro camino, no lo abras.
+> **Descarga Shinobi Karaoke solo desde aquí o desde su [página de versiones](https://github.com/shinobi-karaoke/shinobi-karaoke/releases).** Es gratis: si te lo cobran o te lo envían por otro camino, no lo abras.
 ```
 
 ## INSTALAR.md
 
 ```markdown
-> **Por ahora solo hay versiones preliminares.** Las encontrarás en la [página de versiones](https://github.com/Gomonsoft/shinobi-karaoke/releases), con la etiqueta **Pre-release**. Son versiones de prueba y pueden tener errores. Si ya tienes canciones, haz una copia antes de instalar otra versión: en la app, entra en **Ajustes → Abrir carpeta de datos** y copia la carpeta **biblioteca** a otro sitio.
+> **Por ahora solo hay versiones preliminares.** Las encontrarás en la [página de versiones](https://github.com/shinobi-karaoke/shinobi-karaoke/releases), con la etiqueta **Pre-release**. Son versiones de prueba y pueden tener errores. Si ya tienes canciones, haz una copia antes de instalar otra versión: en la app, entra en **Ajustes → Abrir carpeta de datos** y copia la carpeta **biblioteca** a otro sitio.
 ```
 
 ## Pendiente (§1.5)
